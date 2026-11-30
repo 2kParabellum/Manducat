@@ -8,7 +8,10 @@ Goal: a smart Hard AI that is interesting to play against. Models are versioned 
 2. ✅ Model B search: iterative deepening alpha-beta, quiescence, flip reductions, killer moves; 2 s on Hard; AI in a Web Worker.
 3. ✅ Model B evaluation: trapped threats and forks, shield = delay, ability cooldown value, final countdown.
 4. ✅ Puzzle suite (`packages/ai/test/puzzles.test.ts`).
-5. ⏳ Tuning B weights by self-play against A.
+5. ⏳ Tuning B weights by self-play against A. Results (Jack vs Jack, Hard, 40 games, colors alternate):
+   - B (2 s/move) vs A: **30:10**; B (0.5 s/move) vs A: 26:14.
+   - At 0.5 s, 40 games: flipCost=1 27:13, ability=1.5 21:19, trapped=0.6 28:12, quietFlips=4 22:18 — all within noise, defaults kept.
+     More games per experiment are needed to tune finer (~200+).
 6. ☐ Ability playbook: for every ability its real use cases as evaluation features / root plans + puzzles
    (e.g. Defender: shield an 8 and flip the cards around it; Witch: curse to turn a threat around; Miner: mine the escape cell).
 7. ☐ Model C: information set search (ISMCTS) with determinization, compare with B.
