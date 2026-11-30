@@ -1,0 +1,95 @@
+// Puzzle suite: positions with a known right (or a known wrong) move, like chess test suites.
+// Run for the stable model at a fixed depth (deterministic, no time limit).
+// When a model gets better, new puzzles go here; a puzzle that is hard for the current model
+// is added with `fails: true` so it documents a known weakness without breaking the build.
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_RULES } from '@manducat/core';
+import type { Action, Cell, Piece, Player, PlayerView } from '@manducat/core';
+import { STABLE_MODEL, createBot } from '../src';
+import type { ModelId } from '../src';
+
+const P = (owner: Player, value: Piece['value'], extra: Partial<Piece> = {}): Piece =>
+  ({ faceUp: true, owner, value, ...extra });
+const H: Cell = { faceUp: false };
+
+/** A position for blue to move. `rest` fills the cells not listed (face down by default). */
+function position(cells: Record<number, Cell>, extra: Partial<PlayerView> = {}, rest: Cell = H): PlayerView {
+  const board: Cell[] = new Array(36).fill(rest);
+  for (const [i, c] of Object.entries(cells)) board[+i] = c;
+  return {
+    viewer: 'blue', rules: DEFAULT_RULES, board, turn: 'blue',
+    scores: { blue: 10, red: 10 }, hand: { blue: 0, red: 0 }, mines: new Array(36).fill(0),
+    cooldown: { blue: 0, red: 0 }, quiet: { blue: 0, red: 0 }, countdown: 0, recent: { blue: [], red: [] },
+    chars: { blue: 'jack', red: 'jack' }, result: null, graveyard: [], moveNumber: 20, ...extra,
+  };
+}
+
+interface Puzzle {
+  name: string;
+  view: PlayerView;
+  /** The move must be one of these… */
+  best?: Action[];
+  /** …or must not be any of these. */
+  avoid?: (a: Action) => boolean;
+  depth?: number;
+}
+
+const PUZZLES: Puzzle[] = [
+  {
+    name: 'takes a free piece',
+    view: position({ 0: P('blue', '8'), 3: P('red', '5') }, {}, null),
+    best: [{ type: 'attack', from: 0, to: 3 }],
+  },
+  {
+    name: 'does not miss the winning capture',
+    view: position({ 0: P('blue', '3'), 2: P('red', '3'), 30: P('blue', '8'), 33: P('red', '5', { shield: 2 }) },
+      { scores: { blue: 36, red: 30 } }, null),
+    best: [{ type: 'attack', from: 0, to: 2 }],
+  },
+  {
+    name: 'moves a piece out of danger instead of hanging it',
+    view: position({ 14: P('blue', '5'), 2: P('red', '8'), 35: P('blue', '1'), 34: P('red', '1') }, {}, null),
+    best: [{ type: 'move', from: 14, to: 13 }, { type: 'move', from: 14, to: 15 }],
+  },
+  {
+    name: 'does not capture into a recapture (quiescence)',
+    // Taking the 3 with the 5 lets the red 8 take the 5 back along the row
+    view: position({ 0: P('blue', '5'), 2: P('red', '3'), 5: P('red', '8'), 30: P('blue', '1'), 35: P('red', '1') }, {}, null),
+    avoid: a => a.type === 'attack' && a.from === 0 && a.to === 2,
+  },
+  {
+    name: 'Defender: no shield on a trapped cheap piece (it only delays the capture)',
+    // Blue 3 is boxed in by face-down cards next to a red 5: a shield just costs the cooldown
+    view: position({ 14: P('blue', '3'), 15: P('red', '5') }, { chars: { blue: 'defender', red: 'jack' } }),
+    avoid: a => a.type === 'ability' && a.kind === 'shield' && a.i === 14,
+  },
+  {
+    name: 'final countdown: on a tie the last mover loses, so it must score',
+    // One half-move left and blue makes it: a quiet move loses on the tie, the capture wins
+    view: position({ 0: P('blue', '5'), 3: P('red', '1'), 20: P('blue', '2'), 35: P('red', '3') },
+      { scores: { blue: 20, red: 20 }, countdown: 1 }, null),
+    best: [{ type: 'attack', from: 0, to: 3 }],
+  },
+  {
+    name: 'final countdown: behind by 1 on the last move — a 1-point capture ties and loses, take the 3',
+    view: position({ 0: P('blue', '5'), 3: P('red', '1'), 30: P('blue', '8'), 33: P('red', '3') },
+      { scores: { blue: 20, red: 21 }, countdown: 1 }, null),
+    best: [{ type: 'attack', from: 30, to: 33 }],
+  },
+];
+
+function solve(model: ModelId, p: Puzzle): Action {
+  const bot = createBot('blue', 'hard', { model, random: () => 0.5, depth: p.depth ?? 3 });
+  bot.observe(p.view, []);
+  return bot.chooseAction(p.view);
+}
+
+describe(`puzzles (model ${STABLE_MODEL})`, () => {
+  for (const p of PUZZLES) {
+    it(p.name, () => {
+      const a = solve(STABLE_MODEL, p);
+      if (p.best) expect(p.best).toContainEqual(a);
+      if (p.avoid) expect(p.avoid(a)).toBe(false);
+    });
+  }
+});

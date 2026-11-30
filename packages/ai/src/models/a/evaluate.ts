@@ -1,7 +1,7 @@
 // Static position evaluation. Weights were tuned with AI vs AI matches (npm run sim).
 import { BIT, COL, NEIGHBORS, PLAYERS, ROW, abilityOf, attackTargets, canBeat, opponent, piecePoints } from '@manducat/core';
 import type { Piece, Player, UnitValue } from '@manducat/core';
-import type { SimState } from './belief';
+import type { SimState } from '../../belief';
 
 export const W = {
   /** Combat value of a face-up card on the board. */

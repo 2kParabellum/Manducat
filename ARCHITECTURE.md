@@ -24,15 +24,17 @@ packages/
     series.ts        decks and best-of-N series
     rules-config.ts  default rule numbers (39 points, cooldown 15, etc.)
   ai/        artificial intelligence
-    knowledge.ts     what the bot knows beyond the view: peeked cards, likely mines
-    belief.ts        the position as the bot sees it, fast simulations
-    evaluate.ts      position evaluation and its weights
-    search.ts        search (expectimax)
-    bot.ts           the bot and difficulty levels
-    arena.ts         bot vs bot matches
+    knowledge.ts     what the bot knows beyond the view: peeked cards, likely mines (shared by all models)
+    belief.ts        the position as the bot sees it, fast simulations (shared by all models)
+    bot.ts           the Bot interface, createBot (picks a model; the stable one by default)
+    models/          AI models side by side: index.ts (registry, STABLE_MODEL, tune)
+      a/             model A — the original fixed-depth expectimax (frozen)
+      b/             model B — iterative deepening alpha-beta + quiescence, effect-aware evaluation
+    arena.ts         bot vs bot matches (any model against any model)
 apps/
   client/    web client (Vite)
-    src/session/     sessions: types.ts (interface), local.ts (AI and hot-seat, fixed layouts, scripted bot moves)
+    src/session/     sessions: types.ts (interface), local.ts (AI and hot-seat, fixed layouts, scripted bot moves),
+                     bot-proxy.ts + bot-worker.ts (the AI runs in a Web Worker, falls back to the page thread)
     src/flow/        match.ts: one game or a series, a session + game screen per game
                      tutorial.ts: the tutorial script → a Scenario (layout, bot script, guide)
     src/ui/          screens: game, setup, campaign map, deck, dialogs; guide.ts: the coach interface
@@ -58,6 +60,7 @@ Dependencies go strictly one way: `client → ai → core`, `client → core`. T
                          (view + events for this viewer)
 
  Bot: observe(view, events) → chooseAction(view) → the same submit
+      (in the browser the bot lives in a Web Worker: BotProxy posts views/events, gets the action back)
 ```
 
 `GameScreen` queues updates and plays them one by one: highlight the opponent's move → new view → event animations → next move.
@@ -101,8 +104,31 @@ A level is data (`client/src/content/campaign.ts`): the opponent's deck, AI diff
 1. `core/src/types.ts`: add the id to `CharacterId` (and to `AbilityId` if the ability is new).
 2. `core/src/abilities.ts`: describe the ability (`targets` and `apply`) and add an entry to `CHARACTERS`. Two-cell abilities (swap) also define `partners`; abilities without a target set `noTarget` and use `NO_TARGET`. Effects that change movement or captures go into `moveTargets` / `attackTargets` in `rules.ts`; timed effects count down in `engine.ts`.
 3. `client/src/content/characters.ts`: name, icon, description, hint.
-4. If the ability has special value for the AI (like scouting or mines), teach `ai/src/evaluate.ts` and `ai/src/search.ts`. Abilities with many targets are root-only in the search (`tacticalAbility`). If it moves face-down cards or adds cards, update `ai/src/knowledge.ts` / `belief.ts`.
+4. If the ability has special value for the AI (like scouting or mines), teach the stable model (`ai/src/models/<id>/evaluate.ts` and `search.ts`; frozen models are left alone). Abilities with many targets are root-only in the search (`tacticalAbility`). If it moves face-down cards or adds cards, update `ai/src/knowledge.ts` / `belief.ts`.
 5. Tests in `core/test/rules.test.ts` / `characters.test.ts`, balance with `npm run sim`.
+
+## AI models
+
+Several AI models live side by side in `packages/ai/src/models/`, each in its own folder (`a/`, `b/`, …) with its own evaluation and search; `knowledge.ts` and `belief.ts` are shared. Rules for models:
+
+- A model is **frozen** once a newer one exists: a new idea goes into a new model, not into an old one, so the old one stays a fixed yardstick.
+- A new model becomes `STABLE_MODEL` only after it beats the current stable one in a tournament (`npm run sim -- --a hard:jack@b --b hard:jack@a`, colors alternate).
+- The campaign and the default quick game use `STABLE_MODEL`. Settings → "AI model" lets the player pick a specific model for quick games.
+- The difficulty (Easy/Normal/Hard) is a separate knob of each model. The focus is the strongest Hard; Easy/Normal are restricted versions of it (less depth, noise).
+- `packages/ai/test/puzzles.test.ts` is a puzzle suite (positions with a right or a forbidden move) run on the stable model at a fixed depth.
+
+**Model A** — fixed-depth expectimax: 2 plies, Hard searches the 8 best candidates one ply deeper when few cards are face down.
+
+**Model B** — iterative deepening alpha-beta over an expectimax tree, Hard thinks up to 2 s:
+- my moves are max nodes, the opponent's min nodes; a flip of an unknown card is a chance node (average over the card pool);
+- inside the tree a flip costs two plies of depth and only "contact" flips (that see a face-up card along a line) plus two quiet representatives are searched, so the depth goes into forcing lines;
+- quiescence search at the horizon plays out captures (a hanging piece, or an attack pushed past the horizon by a delaying move, is seen);
+- killer moves and MVV-LVA ordering, the previous iteration orders the root;
+- evaluation: threats against pieces that can't run away (or hit back) and forks are counted separately; a shield is a delay, not immunity; a ready ability is worth more (cooldown); in the final countdown the score lead and the tie rule dominate towards its end.
+
+**Next ideas.** Ability playbook (use cases of each ability as evaluation features and root plans, with puzzles); information set search (ISMCTS) with determinization; a transposition table; weight tuning by self-play (`--tune`).
+
+The `Bot` interface stays the same for every model.
 
 ## How future features fit in
 
@@ -118,13 +144,6 @@ A level is data (`client/src/content/campaign.ts`): the opponent's deck, AI diff
 
 **Achievements.** Listeners of events (`GameEvent`) and game results: "capture an 8 with a 1", "win by blowing up 3 mines", etc. Locally they can be counted in the client; online, on the server so they can't be faked.
 
-**A stronger AI.**
-- Move search in a Web Worker so the UI doesn't freeze.
-- Information set search (ISMCTS) instead of a fixed depth.
-- Tuning evaluation weights by self-play via `tools/sim.ts`.
-
-The `Bot` interface stays the same.
-
 **Mobile app.** The client builds into plain static files with relative paths. It can then become a PWA or be wrapped with Capacitor for the App Store and Google Play.
 
 ## Commands
@@ -136,5 +155,7 @@ npm run build      build the client into apps/client/dist
 npm run pages      single-file build into the root index.html (GitHub Pages)
 npm test           tests (rules, player view, series, bots)
 npm run typecheck  type check all packages
-npm run sim -- --games 20 --a hard:miner --b normal:jack    bot tournament
+npm run sim -- --games 20 --a hard:miner --b normal:jack    bot tournament (stable model)
+npm run sim -- --games 40 --a hard:jack@b --b hard:jack@a --budget 500    model B vs model A, 0.5 s per move
+npm run sim -- --a hard:jack@b --b hard:jack@a --tune b.ability=3          tuning experiment
 ```

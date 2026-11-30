@@ -1,6 +1,7 @@
 // Entry point: menu, campaign, deck, quick game, settings.
 import { CHARACTER_IDS, seriesChars, shuffle } from '@manducat/core';
 import type { CharacterId } from '@manducat/core';
+import { MODELS, MODEL_IDS, STABLE_MODEL } from '@manducat/ai';
 import './styles.css';
 import { charLabel } from './content/characters';
 import { CAMPAIGN, DIFFICULTY_NAME, TUTORIAL_ID } from './content/campaign';
@@ -10,7 +11,7 @@ import type { GameEnd, MatchConfig } from './flow/match';
 import { tutorialScenario } from './flow/tutorial';
 import { loadProfile, resetCampaign, saveProfile, unlockAll } from './meta/profile';
 import { loadSettings, saveSettings } from './meta/settings';
-import type { CharChoice } from './meta/settings';
+import type { CharChoice, Settings } from './meta/settings';
 import { CampaignScreen } from './ui/campaign-screen';
 import { DeckScreen } from './ui/deck-screen';
 import { $, askConfirm, initDialogs, showScreen, showToast } from './ui/dom';
@@ -39,19 +40,21 @@ const pickChar = (c: CharChoice): CharacterId =>
 
 function startQuick(): void {
   const d = settings.difficulty;
+  const model = settings.aiModel === 'stable' ? undefined : settings.aiModel;
+  const modelTag = model ? ` · ${MODELS[model].name}` : '';
   let cfg: MatchConfig;
   if (setupMode === 'hotseat') {
     cfg = { mode: 'hotseat', bestOf: 1, decks: { a: [pickChar(settings.charA)], b: [pickChar(settings.charB)] }, difficulty: d, color: 'blue', title: 'Hot-seat' };
   } else if (!isSeries(settings, setupMode)) {
     cfg = {
-      mode: 'ai', bestOf: 1, decks: { a: [pickChar(settings.charA)], b: [pickChar(settings.charB)] }, difficulty: d,
-      color: settings.color, title: `Quick game · ${DIFFICULTY_NAME[d]} AI`,
+      mode: 'ai', bestOf: 1, decks: { a: [pickChar(settings.charA)], b: [pickChar(settings.charB)] }, difficulty: d, model,
+      color: settings.color, title: `Quick game · ${DIFFICULTY_NAME[d]} AI${modelTag}`,
     };
   } else {
     const aiDeck = shuffle([...CHARACTER_IDS], Math.random).slice(0, 3);
     cfg = {
-      mode: 'ai', bestOf: settings.format, decks: { a: [...profile.deck], b: aiDeck }, difficulty: d,
-      color: 'random', title: `Quick game · ${DIFFICULTY_NAME[d]} AI`,
+      mode: 'ai', bestOf: settings.format, decks: { a: [...profile.deck], b: aiDeck }, difficulty: d, model,
+      color: 'random', title: `Quick game · ${DIFFICULTY_NAME[d]} AI${modelTag}`,
     };
   }
   runMatch(cfg, { kind: 'quick' });
@@ -186,7 +189,29 @@ function openSettings(): void {
   const done = levels.filter(n => profile.completed.includes(n.id)).length;
   $('settings-progress').textContent =
     `${done} / ${levels.length} levels completed · ${profile.unlocked.length} / ${CHARACTER_IDS.length} characters unlocked`;
+  syncModelPicker();
   showScreen('settings');
+}
+
+/** AI model picker: "Stable" (the campaign's model) or a specific model, for quick games. */
+function initModelPicker(): void {
+  const g = $('settings-model');
+  g.innerHTML = [`<button class="opt" data-value="stable">Stable<small>${MODELS[STABLE_MODEL].name}</small></button>`,
+    ...MODEL_IDS.map(id => `<button class="opt" data-value="${id}">${MODELS[id].name}${id === STABLE_MODEL ? '<small>stable</small>' : ''}</button>`),
+  ].join('');
+  g.addEventListener('click', e => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('.opt');
+    if (!b) return;
+    settings.aiModel = b.dataset.value as Settings['aiModel'];
+    saveSettings(settings);
+    syncModelPicker();
+  });
+}
+
+function syncModelPicker(): void {
+  $('settings-model').querySelectorAll<HTMLElement>('.opt').forEach(b => b.classList.toggle('active', b.dataset.value === settings.aiModel));
+  const id = settings.aiModel === 'stable' ? STABLE_MODEL : settings.aiModel;
+  $('settings-model-desc').textContent = MODELS[id].description + ' The campaign always uses the stable model.';
 }
 
 function openQuickSetup(mode: GameMode): void {
@@ -199,6 +224,7 @@ function init(): void {
   initDialogs();
   fillRules();
   initSetupScreen(settings, profile, () => saveSettings(settings));
+  initModelPicker();
 
   $('btn-campaign').onclick = openCampaign;
   $('btn-campaign-back').onclick = () => showScreen('menu');

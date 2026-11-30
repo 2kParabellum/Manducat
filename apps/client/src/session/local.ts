@@ -1,8 +1,8 @@
 // Local game: the "truth" lives in the browser, the opponent is a bot or a second person at the same screen.
 import { ABILITIES, applyAction, createGame, getPlayerView, isLegalAction, opponent, randomSeed, redactEvents, resign } from '@manducat/core';
 import type { Action, CardIdentity, CharacterId, GameEvent, GameState, PerPlayer, Player } from '@manducat/core';
-import { createBot } from '@manducat/ai';
-import type { Bot, Difficulty } from '@manducat/ai';
+import type { Difficulty, ModelId } from '@manducat/ai';
+import { BotProxy } from './bot-proxy';
 import type { GameSession, SessionInfo, SessionUpdate } from './types';
 
 export interface LocalSetup {
@@ -11,6 +11,8 @@ export interface LocalSetup {
   /** Human's color in a game against the AI. */
   humanColor?: Player;
   difficulty?: Difficulty;
+  /** AI model (the latest stable one when not set). */
+  model?: ModelId;
   seed?: number;
   /** A fixed layout instead of a random one (tutorial, scripted levels). */
   layout?: ReadonlyArray<CardIdentity | null>;
@@ -25,7 +27,7 @@ const BOT_THINK_MS = 350;
 export class LocalSession implements GameSession {
   readonly info: SessionInfo;
   private state: GameState;
-  private bot: Bot | null = null;
+  private bot: BotProxy | null = null;
   private listeners = new Set<(u: SessionUpdate) => void>();
   private timer: ReturnType<typeof setTimeout> | null = null;
   private disposed = false;
@@ -39,7 +41,7 @@ export class LocalSession implements GameSession {
     this.botDelay = setup.botDelayMs ?? BOT_THINK_MS;
     if (setup.mode === 'ai') {
       const human = setup.humanColor ?? 'blue';
-      this.bot = createBot(opponent(human), setup.difficulty ?? 'normal');
+      this.bot = new BotProxy(opponent(human), setup.difficulty ?? 'normal', setup.model);
       this.info = { mode: 'ai', localSeats: [human], botSeat: this.bot.player };
     } else {
       this.info = { mode: 'hotseat', localSeats: ['blue', 'red'], botSeat: null };
@@ -75,6 +77,7 @@ export class LocalSession implements GameSession {
   dispose(): void {
     this.disposed = true;
     this.clearTimer();
+    this.bot?.dispose();
     this.listeners.clear();
   }
 
@@ -106,15 +109,18 @@ export class LocalSession implements GameSession {
     const bot = this.bot;
     if (!bot || this.disposed || this.state.result || this.state.turn !== bot.player) return;
     this.emit({ kind: 'thinking', player: bot.player });
-    this.timer = setTimeout(() => {
-      this.timer = null;
-      if (this.disposed || this.state.result) return;
-      // TODO: move the search into a Web Worker so Hard doesn't freeze the UI
-      const scripted = this.botScript[this.botTurns++];
-      const action = scripted && isLegalAction(this.state, bot.player, scripted)
-        ? scripted : bot.chooseAction(getPlayerView(this.state, bot.player));
+    const move = this.state.moveNumber;
+    const scripted = this.botScript[this.botTurns++];
+    // The bot thinks in a worker while the pause runs; it moves when both are done
+    const think: Promise<Action> = scripted && isLegalAction(this.state, bot.player, scripted)
+      ? Promise.resolve(scripted) : bot.chooseAction(getPlayerView(this.state, bot.player));
+    const pause = new Promise<void>(res => { this.timer = setTimeout(() => { this.timer = null; res(); }, this.botDelay); });
+    void Promise.all([think, pause]).then(([action]) => {
+      const s = this.state;
+      // The game may have moved on meanwhile (resigned, left the screen)
+      if (this.disposed || s.result || s.moveNumber !== move || s.turn !== bot.player) return;
       this.play(action);
-    }, this.botDelay);
+    });
   }
 
   private clearTimer(): void {

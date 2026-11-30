@@ -2,8 +2,8 @@
 // flipping a face-down card averages over all possible cards, stepping onto a possible mine is weighted by risk.
 import { listActions, opponent, scoutArea } from '@manducat/core';
 import type { AbilityId, Action, Player } from '@manducat/core';
-import { simApply } from './belief';
-import type { SimState } from './belief';
+import { simApply } from '../../belief';
+import type { SimState } from '../../belief';
 import { W, WIN_VALUE, evaluate } from './evaluate';
 
 /** Abilities that make sense deep in the search (scout, mines, swaps and summons — many targets — only at the root). */

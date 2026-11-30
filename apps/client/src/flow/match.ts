@@ -2,7 +2,7 @@
 // Creates a LocalSession + GameScreen per game and keeps the series score.
 import { createSeries, opponent, recordGame, seriesChars, seriesWinner } from '@manducat/core';
 import type { Action, CardIdentity, CharacterId, Player, SeriesState, Side } from '@manducat/core';
-import type { Difficulty } from '@manducat/ai';
+import type { Difficulty, ModelId } from '@manducat/ai';
 import { LocalSession } from '../session/local';
 import { GameScreen } from '../ui/game-screen';
 import type { GameOverInfo } from '../ui/game-screen';
@@ -22,6 +22,8 @@ export interface MatchConfig {
   /** Side a is the human (blue in hot-seat), side b is the AI (red in hot-seat). */
   decks: Record<Side, CharacterId[]>;
   difficulty: Difficulty;
+  /** AI model (the latest stable one when not set). */
+  model?: ModelId;
   /** Side a's color: fixed or random for every game. */
   color: Player | 'random';
   /** Caption above the board, e.g. "Level 7 · The Gauntlet". */
@@ -72,7 +74,7 @@ export class Match {
     const sc = cfg.scenario;
     this.session = cfg.mode === 'ai'
       ? new LocalSession({
-        mode: 'ai', chars: byColor, humanColor: this.colorA, difficulty: cfg.difficulty,
+        mode: 'ai', chars: byColor, humanColor: this.colorA, difficulty: cfg.difficulty, model: cfg.model,
         layout: sc?.layout, botScript: sc?.botScript, botDelayMs: sc ? SCENARIO_BOT_DELAY_MS : undefined,
       })
       : new LocalSession({ mode: 'hotseat', chars: byColor, layout: sc?.layout });
