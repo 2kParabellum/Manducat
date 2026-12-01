@@ -29,7 +29,8 @@ packages/
     bot.ts           the Bot interface, createBot (picks a model; the stable one by default)
     models/          AI models side by side: index.ts (registry, STABLE_MODEL, tune)
       a/             model A — the original fixed-depth expectimax (frozen)
-      b/             model B — iterative deepening alpha-beta + quiescence, effect-aware evaluation
+      b/             model B — iterative deepening alpha-beta + quiescence, effect-aware evaluation (frozen)
+      c/             model C — model B made ~9× faster: pruning through flips, flip outcome classes, transposition table
     arena.ts         bot vs bot matches (any model against any model)
 apps/
   client/    web client (Vite)
@@ -126,7 +127,15 @@ Several AI models live side by side in `packages/ai/src/models/`, each in its ow
 - killer moves and MVV-LVA ordering, the previous iteration orders the root;
 - evaluation: threats against pieces that can't run away (or hit back) and forks are counted separately; a shield is a delay, not immunity; a ready ability is worth more (cooldown); in the final countdown the score lead and the tie rule dominate towards its end.
 
-**Next ideas.** Ability playbook (use cases of each ability as evaluation features and root plans, with puzzles); information set search (ISMCTS) with determinization; a transposition table; weight tuning by self-play (`--tune`).
+**Model C** — model B's search and evaluation, made faster so that the same 2 s reach one ply deeper (depth 3 is ~9× faster than B, depth 4 takes ~1–2 s instead of 20–60 s):
+- *Why it was slow.* A flip is not one move but up to 13 (one per card that may lie there), and alpha-beta can't cut an average halfway, so under every flip everything was searched with an open window; 99.9% of the time went into evaluations at the horizon.
+- *Bounds through chance nodes (Star1/Star2).* At the horizon the side to move may always "stand pat", so the static evaluation of each flip outcome bounds its value from one side (from below on my move, from above on the opponent's). Summed with the probabilities, this often proves that a flip can't beat the best move found so far before anything is searched. Children that are searched get real alpha-beta windows derived from the average. Inside the tree one move of a child is probed to get such a bound (Star2).
+- *Flip outcome classes.* Right after a flip only two things matter: whose card it is, and who beats whom with the cards that see the cell along a line (the first face-up card in each direction). G, my M and the enemy's M are classes of their own: the cell empties and a line may open through it. Cards of one class are searched once (the most frequent one); the others get a correction for their value (combat value, and the capture's worth if the card can be taken at once). Typically 13 outcomes become 4–6.
+- *Transposition table* (typed arrays, hash of the position): flips commute, so the same position is reached in many orders; the stored best move is tried first in the next iteration.
+- *Allocation-free hot paths* (integer move codes, inline line scans). The quiescence search is kept as deep as in B (captures to depth 6).
+- Switches for experiments: `--tune c.classes=0`, `c.tt=0`, `c.probe=0`, `c.exactCorr=1`.
+
+**Next ideas.** Ability playbook (use cases of each ability as evaluation features and root plans, with puzzles); a cheaper (incremental) evaluation — it is now the main cost; information set search (ISMCTS) with determinization; weight tuning by self-play (`--tune`).
 
 The `Bot` interface stays the same for every model.
 

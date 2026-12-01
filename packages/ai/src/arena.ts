@@ -1,5 +1,5 @@
 // Bot vs bot matches — for tests and balancing (npm run sim).
-import { applyAction, createGame, getPlayerView, isLegalAction, redactEvents } from '@manducat/core';
+import { applyAction, createGame, getPlayerView, isLegalAction, mulberry32, redactEvents } from '@manducat/core';
 import type { AbilityId, CharacterId, GameResult, PerPlayer, Player, ResultReason } from '@manducat/core';
 import { createBot } from './bot';
 import type { Difficulty } from './bot';
@@ -28,8 +28,9 @@ export interface MatchResult {
 export function playMatch(setup: MatchSetup): MatchResult {
   const state = createGame({ chars: setup.chars, seed: setup.seed });
   const bots = {
-    blue: createBot('blue', setup.difficulty.blue, { model: setup.models?.blue, budgetMs: setup.budgetMs }),
-    red: createBot('red', setup.difficulty.red, { model: setup.models?.red, budgetMs: setup.budgetMs }),
+    // Seeded noise, so a match is reproducible (as long as the time budget doesn't cut the search)
+    blue: createBot('blue', setup.difficulty.blue, { model: setup.models?.blue, budgetMs: setup.budgetMs, random: mulberry32(setup.seed * 2 + 1) }),
+    red: createBot('red', setup.difficulty.red, { model: setup.models?.red, budgetMs: setup.budgetMs, random: mulberry32(setup.seed * 2 + 2) }),
   };
   for (const p of ['blue', 'red'] as Player[]) bots[p].observe(getPlayerView(state, p), []);
   const out: MatchResult = { result: null, moves: 0, abilities: {}, maxMs: 0, totalMs: 0, botMoves: 0 };

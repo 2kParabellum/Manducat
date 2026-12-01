@@ -26,10 +26,14 @@ describe('bots', () => {
     });
   });
 
-  it('a normal bot finishes a game with characters', () => {
-    const r = playMatch({ seed: 7, chars: { blue: 'miner', red: 'scout' }, difficulty: { blue: 'normal', red: 'normal' } });
-    expect(r.result).not.toBeNull();
-    expect(r.abilities.mine ?? 0).toBeGreaterThan(0);
+  it('normal bots finish games with characters and use abilities', () => {
+    let mines = 0;
+    for (const seed of [7, 8, 9]) {
+      const r = playMatch({ seed, chars: { blue: 'miner', red: 'scout' }, difficulty: { blue: 'normal', red: 'normal' } });
+      expect(r.result).not.toBeNull();
+      mines += r.abilities.mine ?? 0;
+    }
+    expect(mines).toBeGreaterThan(0);
   });
 
   it('takes a free piece', () => {

@@ -7,8 +7,11 @@ import { createBotA } from './a/bot';
 import { createBotB } from './b/bot';
 import { W as WB } from './b/evaluate';
 import { SEARCH as SB } from './b/search';
+import { createBotC } from './c/bot';
+import { W as WC } from './c/evaluate';
+import { SEARCH as SC } from './c/search';
 
-export type ModelId = 'a' | 'b';
+export type ModelId = 'a' | 'b' | 'c';
 
 export interface ModelDef {
   readonly id: ModelId;
@@ -32,6 +35,13 @@ export const MODELS: Readonly<Record<ModelId, ModelDef>> = {
     description: 'Iterative deepening alpha-beta with quiescence, effect-aware evaluation, Hard thinks up to 2 s.',
     create: createBotB,
     params: [WB, SB],
+  },
+  c: {
+    id: 'c',
+    name: 'Model C',
+    description: 'Model B made faster, so it sees deeper in the same 2 s: pruning through flips, flip outcomes grouped into classes, a transposition table.',
+    create: createBotC,
+    params: [WC, SC],
   },
 };
 
