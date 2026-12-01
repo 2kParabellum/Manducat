@@ -24,6 +24,10 @@ let nodes = 0;
 export function setDeadline(ms: number): void { deadline = ms; }
 export function nodeCount(): number { return nodes; }
 
+/** Search statistics of the last search (debugging, optimization work). */
+export const stats = { inner: 0, qnodes: 0, evals: 0, chance: 0, chanceKids: 0, cutoffs: 0 };
+const resetStats = (): void => { stats.inner = stats.qnodes = stats.evals = stats.chance = stats.chanceKids = stats.cutoffs = 0; };
+
 /** Search parameters (mutable for tuning experiments: `npm run sim -- --tune flipCost=1`). */
 export const SEARCH = {
   /** Depth cost of a flip inside the tree. */
@@ -41,6 +45,7 @@ const killers: string[][] = Array.from({ length: MAX_PLY }, () => ['', '']);
 export function beginSearch(player: Player): void {
   me = player;
   nodes = 0;
+  resetStats();
   for (const k of killers) { k[0] = ''; k[1] = ''; }
 }
 
@@ -119,6 +124,7 @@ export function search(s: SimState, depth: number, alpha: number, beta: number, 
   if ((++nodes & 1023) === 0 && Date.now() > deadline) throw ABORT;
   if (s.result) return terminal(s, ply);
   if (depth <= 0) return quiesce(s, alpha, beta, 0, ply);
+  stats.inner++;
 
   const acts = listActions(s, s.turn, tacticalAbility);
   if (acts.length === 0) return s.turn === me ? -WIN_VALUE + ply : WIN_VALUE - ply;   // no moves = loss
@@ -135,7 +141,7 @@ export function search(s: SimState, depth: number, alpha: number, beta: number, 
       if (v < best) best = v;
       if (best < beta) beta = best;
     }
-    if (alpha >= beta) { storeKiller(ply, a); break; }
+    if (alpha >= beta) { stats.cutoffs++; storeKiller(ply, a); break; }
   }
   return best;
 }
@@ -147,9 +153,11 @@ export function actionValue(s: SimState, a: Action, depth: number, alpha: number
     if (cell && !cell.faceUp && !cell.known) {
       const d = depth - (ply === 0 ? 1 : SEARCH.flipCost);
       let total = 0, count = 0;
+      stats.chance++;
       for (const k in s.pool) {
         const n = s.pool[k];
         if (n <= 0) continue;
+        stats.chanceKids++;
         count += n;
         total += n * search(simApply(s, a, k), d, -Infinity, Infinity, ply + 1);
       }
@@ -171,6 +179,8 @@ export function actionValue(s: SimState, a: Action, depth: number, alpha: number
 function quiesce(s: SimState, alpha: number, beta: number, qd: number, ply: number): number {
   if ((++nodes & 1023) === 0 && Date.now() > deadline) throw ABORT;
   if (s.result) return terminal(s, ply);
+  stats.qnodes++;
+  stats.evals++;
   const stand = evaluate(s, me);
   if (qd >= SEARCH.qsDepth || Math.abs(stand) >= WIN_VALUE / 4) return stand;
   const maximize = s.turn === me;
