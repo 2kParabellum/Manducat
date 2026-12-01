@@ -12,6 +12,10 @@ Goal: a smart Hard AI that is interesting to play against. Models are versioned 
    - B (2 s/move) vs A: **30:10**; B (0.5 s/move) vs A: 26:14.
    - At 0.5 s, 40 games: flipCost=1 27:13, ability=1.5 21:19, trapped=0.6 28:12, quietFlips=4 22:18 — all within noise, defaults kept.
      More games per experiment are needed to tune finer (~200+).
+5b. ✅ Model C (stable): model B made ~9× faster — bounds through chance nodes (Star1/Star2 with stand-pat bounds
+   at the horizon), flip outcome classes, transposition table. Depth 4 in ~1–2 s instead of 20–60 s.
+   C vs B (Hard, 2 s/move, 40 games): **25:15**. Same move as B at a fixed depth in 32/35 test positions
+   (the differences come from the classes; without them 34/35).
 6. ☐ Ability playbook: for every ability its real use cases as evaluation features / root plans + puzzles
    (e.g. Defender: shield an 8 and flip the cards around it; Witch: curse to turn a threat around; Miner: mine the escape cell).
 7. ☐ Model C: information set search (ISMCTS) with determinization, compare with B.

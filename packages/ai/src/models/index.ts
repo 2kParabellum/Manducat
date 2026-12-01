@@ -48,7 +48,7 @@ export const MODELS: Readonly<Record<ModelId, ModelDef>> = {
 export const MODEL_IDS = Object.keys(MODELS) as ModelId[];
 
 /** The model used by the campaign and by default. */
-export const STABLE_MODEL: ModelId = 'b';
+export const STABLE_MODEL: ModelId = 'c';
 
 /** Tuning: set a model's numeric parameter by name, e.g. tune('b', 'ability', 3). */
 export function tune(model: ModelId, key: string, value: number): void {
