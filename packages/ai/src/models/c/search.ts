@@ -29,9 +29,12 @@ export function setDeadline(ms: number): void { deadline = ms; }
 export function nodeCount(): number { return nodes; }
 
 /** Search statistics of the last search (debugging, optimization work). */
-export const stats = { inner: 0, qnodes: 0, evals: 0, chance: 0, chanceKids: 0, cutoffs: 0, starCuts: 0, probes: 0, probeCuts: 0, ttHits: 0 };
+export const stats = { inner: 0, qnodes: 0, evals: 0, chance: 0, chanceKids: 0, cutoffs: 0, starCuts: 0, probes: 0, probeCuts: 0, ttHits: 0,
+  /** Quiescence nodes by capture depth (0 — the horizon position itself) and captures generated there. */
+  qd: [0, 0, 0, 0, 0, 0, 0, 0], qCaps: 0 };
 const resetStats = (): void => {
-  stats.inner = stats.qnodes = stats.evals = stats.chance = stats.chanceKids = stats.cutoffs = stats.starCuts = stats.probes = stats.probeCuts = stats.ttHits = 0;
+  stats.inner = stats.qnodes = stats.evals = stats.chance = stats.chanceKids = stats.cutoffs = stats.starCuts = stats.probes = stats.probeCuts = stats.ttHits = stats.qCaps = 0;
+  stats.qd.fill(0);
 };
 
 /** Search parameters (mutable for tuning experiments: `npm run sim -- --tune c.classes=0`). Switches are 0/1. */
@@ -54,6 +57,8 @@ export const SEARCH = {
   tt: 1,
   /** Star2 probing of chance node children inside the tree. */
   probe: 1,
+  /** Experiment: flips are searched only at plies below this (2 = my flip and the opponent's reply). */
+  flipPlies: 99,
   /** Class corrections by a full static evaluation of every card (1) or by the card value formula (0). */
   exactCorr: 0,
 };
@@ -227,15 +232,31 @@ export function search(s: SimState, depth: number, alpha: number, beta: number, 
     }
   }
 
-  const acts = listActions(s, s.turn, tacticalAbility);
+  let acts = listActions(s, s.turn, tacticalAbility);
   if (acts.length === 0) return s.turn === me ? -WIN_VALUE + ply : WIN_VALUE - ply;   // no moves = loss
+  // Experiment: no flips this deep — the side to move may still "flip somewhere" (stand pat on the static value)
+  let standPat = NaN;
+  if (ply >= SEARCH.flipPlies) {
+    const noFlips = acts.filter(a => a.type !== 'flip');
+    if (noFlips.length < acts.length) {
+      standPat = evaluate(s, me);
+      stats.evals++;
+      if (noFlips.length === 0) return standPat;
+      acts = noFlips;
+    }
+  }
   const maximize = s.turn === me;
   const list = innerMoves(s, acts, ply, hashMove);
   const alpha0 = alpha, beta0 = beta;
 
   let best = maximize ? -Infinity : Infinity;
   let bestMove = 0;
+  if (!Number.isNaN(standPat)) {
+    best = standPat;
+    if (maximize) { if (best > alpha) alpha = best; } else if (best < beta) beta = best;
+  }
   for (const a of list) {
+    if (alpha >= beta) break;
     const v = actionValue(s, a, depth, alpha, beta, ply);
     if (maximize ? v > best : v < best) { best = v; bestMove = actCode(a); }
     if (maximize) { if (best > alpha) alpha = best; } else if (best < beta) beta = best;
@@ -518,6 +539,7 @@ function quiesce(s: SimState, alpha: number, beta: number, qd: number, ply: numb
   if ((++nodes & 1023) === 0 && Date.now() > deadline) throw ABORT;
   if (s.result) return terminal(s, ply);
   stats.qnodes++;
+  stats.qd[Math.min(qd, 7)]++;
   let stand = standHint;
   if (Number.isNaN(stand)) { stand = evaluate(s, me); stats.evals++; }
   if (qd >= SEARCH.qsDepth || Math.abs(stand) >= WIN_VALUE / 4) return stand;
@@ -554,6 +576,7 @@ function quiesce(s: SimState, alpha: number, beta: number, qd: number, ply: numb
     }
   }
   if (ix.length === 0) return stand;
+  stats.qCaps += ix.length;
   ix.sort((x, y) => ord[y] - ord[x]);
 
   let best = stand;
