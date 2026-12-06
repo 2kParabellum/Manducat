@@ -36,6 +36,18 @@ interface Puzzle {
 
 const PUZZLES: Puzzle[] = [
   {
+    name: 'Avenger takes the +2 on a tie instead of saving it',
+    view: position({ 0: P('blue', '3'), 35: P('red', '3') }, { chars: { blue: 'avenger', red: 'jack' } }, null),
+    best: [{ type: 'ability', kind: 'strike', i: -1 }],
+  },
+  {
+    name: 'Gargoyle freezes the enemy 8 that would take a trapped 5',
+    // The red 8 attacks the blue 5 along column A; the 5 can only step to A2, still on that column
+    view: position({ 0: P('blue', '5'), 1: H, 12: P('red', '8'), 29: P('blue', '1'), 33: P('red', '1') },
+      { chars: { blue: 'gargoyle', red: 'jack' } }, null),
+    best: [{ type: 'ability', kind: 'stone', i: 12 }, { type: 'ability', kind: 'stone', i: 0 }],
+  },
+  {
     name: 'takes a free piece',
     view: position({ 0: P('blue', '8'), 3: P('red', '5') }, {}, null),
     best: [{ type: 'attack', from: 0, to: 3 }],

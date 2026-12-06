@@ -45,6 +45,10 @@ export function makeBelief(view: PlayerView, k: Knowledge): SimState {
     scores: { ...view.scores },
     hand: { ...view.hand },
     mines: view.mines.map((m, i) => (m & BIT[me]) | (k.knownMines.has(i) ? enemyBit : 0)),
+    // Own mine timers only (enemy timers are unknown: their known mines just don't expire in simulations)
+    mineTurns: view.mineTurns && (me === 'blue'
+      ? { blue: view.mineTurns.blue, red: new Array(CELLS).fill(0) }
+      : { blue: new Array(CELLS).fill(0), red: view.mineTurns.red }),
     cooldown: { ...view.cooldown },
     quiet: { ...view.quiet },
     countdown: view.countdown,
@@ -66,6 +70,7 @@ export function simApply(s: SimState, a: Action, key?: CardKey, forceMine?: bool
     scores: { blue: s.scores.blue, red: s.scores.red },
     hand: { blue: s.hand.blue, red: s.hand.red },
     mines: s.mines,
+    mineTurns: s.mineTurns,
     cooldown: { blue: s.cooldown.blue, red: s.cooldown.red },
     quiet: { blue: s.quiet.blue, red: s.quiet.red },
     countdown: s.countdown,

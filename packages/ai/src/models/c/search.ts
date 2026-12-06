@@ -121,7 +121,7 @@ function cellCode(c: Cell): number {
   }
   return (1 << 22) | (c.owner === 'blue' ? 1 : 0) | (VALUE_CODE[c.value] << 1) | ((c.curse ?? 0) << 4) |
     (Math.min(c.curseTurns ?? 0, 7) << 5) | (Math.min(c.poison ?? 0, 7) << 8) | (Math.min(c.shield ?? 0, 7) << 11) |
-    (Math.min(c.haste ?? 0, 7) << 14) | (Math.min(c.stone ?? 0, 7) << 17) | (c.summoned ? 1 << 20 : 0);
+    (Math.min(c.haste ?? 0, 7) << 14) | (Math.min(c.stone ?? 0, 7) << 17) | (c.summoned ? 1 << 20 : 0) | (c.stoneBy === 'blue' ? 1 << 21 : 0);
 }
 
 /** Hash of everything the search result depends on (sets h1, h2). */
@@ -134,7 +134,10 @@ function hashState(s: SimState): void {
   mix(s.hand.blue << 4 | s.hand.red | (s.cooldown.blue << 8) | (s.cooldown.red << 16));
   mix(s.quiet.blue << 8 | s.quiet.red | (s.countdown << 16));
   const m = s.mines;
-  for (let i = 0; i < m.length; i++) if (m[i]) mix(0x7f000000 | (i << 4) | m[i]);
+  const mt = s.mineTurns;
+  for (let i = 0; i < m.length; i++) {
+    if (m[i]) mix(0x7f000000 | (i << 4) | m[i] | (mt ? (mt.blue[i] << 8) | (mt.red[i] << 14) : 0));
+  }
 }
 
 export function beginSearch(player: Player): void {

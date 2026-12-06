@@ -29,6 +29,10 @@ export function getPlayerView(state: GameState, viewer: Player | null, opts: Vie
     scores: { ...state.scores },
     hand: { ...state.hand },
     mines: state.mines.map(m => (allMines ? m : m & BIT[viewer!])),
+    mineTurns: state.mineTurns && {
+      blue: allMines || viewer === 'blue' ? state.mineTurns.blue.slice() : new Array(state.mineTurns.blue.length).fill(0),
+      red: allMines || viewer === 'red' ? state.mineTurns.red.slice() : new Array(state.mineTurns.red.length).fill(0),
+    },
     cooldown: { ...state.cooldown },
     quiet: { ...state.quiet },
     countdown: state.countdown,

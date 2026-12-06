@@ -40,6 +40,9 @@ export class Knowledge {
         case 'place':
           this.entered(e.i, events, prevMines);
           break;
+        case 'mineGone':   // an enemy mine ran out of time: it was there and is gone now
+          if (e.p === enemy) this.consumeMine(e.i);
+          break;
         case 'ability':
           if (e.kind === 'mine' && e.p === enemy) this.enemyMined(view);
           else if (e.kind === 'summon' && e.i !== undefined) this.entered(e.i, events, prevMines);

@@ -34,7 +34,7 @@ export const CHARACTER_INFO: Readonly<Record<CharacterId, CharacterInfo>> = {
   miner: {
     name: 'Miner', icon: '💣', verb: 'Mine',
     hint: 'Choose an empty cell to mine',
-    desc: () => 'Mines an empty cell. Only the Miner sees it. Any piece that steps on it dies (single use); an enemy piece gives you its points, your own piece costs you its points. Shields don\'t help.',
+    desc: r => `Mines an empty cell. Only the Miner sees it. Any piece that steps on it dies (single use); an enemy piece gives you its points, your own piece costs you its points. Shields don\'t help. A mine lives ${r.mineTurns} of your turns, then blows up by itself (harmlessly, everyone sees it).`,
   },
   defender: {
     name: 'Defender', icon: '🛡️', verb: 'Shield',
@@ -57,13 +57,13 @@ export const CHARACTER_INFO: Readonly<Record<CharacterId, CharacterInfo>> = {
     desc: () => 'Summons your own 3 on any empty cell. It stays until captured (worth 3 points). A mine on the cell blows it up.',
   },
   avenger: {
-    name: 'Avenger', icon: '⚔️', verb: 'Strike',
-    desc: r => `Strikes the opponent directly: they lose ${r.strikeDamage} points. Doesn't work while you lead on points.`,
+    name: 'Avenger', icon: '⚔️', verb: 'Avenge',
+    desc: r => `Avenges: you get +${r.strikePoints} points. Doesn't work while you lead on points (works on a tie).`,
   },
   gargoyle: {
     name: 'Gargoyle', icon: '🗿', verb: 'Stone',
-    hint: 'Choose your face-up card to turn to stone',
-    desc: r => `Turns your card to stone for ${r.effectTurns} opponent turns: it can\'t move or attack, but can\'t be captured either (it still blocks lines).`,
+    hint: 'Choose any face-up card (yours or the enemy\'s) to turn to stone',
+    desc: r => `Turns any face-up card — yours or the enemy\'s — to stone for ${r.stoneTurns} of your opponent\'s turns: it can\'t move or attack, but can\'t be captured either (it still blocks lines).`,
   },
 };
 

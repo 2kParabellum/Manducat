@@ -24,6 +24,7 @@ export const W = {
   stall: 0.35,        // penalty per quiet move in a row (root only)
   repeat: 1.5,        // penalty for repeating a position (root only)
   ability: 2.2,       // value of a ready ability (spending it means 15 turns without it)
+  strikeReady: 0.5,   // ...the Avenger's ready strike: +2 points that should be taken, not saved
   mine: 1.2,          // own mine on the board
   mineAdj: 0.6,       // ...plus per enemy piece next to it
   scoutCard: 0.8,     // scout: per unknown card in the area
@@ -58,7 +59,8 @@ export function evaluate(s: SimState, me: Player): number {
   v += W.handM * (s.hand[me] - s.hand[opp]);
 
   for (const p of PLAYERS) {
-    if (abilityOf(s.chars[p])) v += (p === me ? 1 : -1) * W.ability * (1 - s.cooldown[p] / R.abilityCooldown);
+    const kind = abilityOf(s.chars[p]);
+    if (kind) v += (p === me ? 1 : -1) * (kind === 'strike' ? W.strikeReady : W.ability) * (1 - s.cooldown[p] / R.abilityCooldown);
   }
 
   const tm = s.turn, other = opponent(tm);
@@ -153,7 +155,9 @@ export function evaluate(s: SimState, me: Player): number {
       const c = b[j];
       if (c && c.faceUp && c.owner === opp) adj++;
     }
-    v += W.mine + W.mineAdj * adj;
+    // A mine about to run out of time is worth less
+    const left = s.mineTurns ? s.mineTurns[me][i] : 0;
+    v += (W.mine + W.mineAdj * adj) * (left ? Math.min(1, left / 4) : 1);
   }
 
   // Final countdown: towards its end only being ahead matters (on a tie the last mover loses)

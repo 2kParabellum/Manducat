@@ -102,6 +102,11 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDef>> = {
     apply(g, p, i, ev) {
       g.mines = g.mines.slice();
       g.mines[i] |= BIT[p];
+      if (g.mineTurns) {
+        const t = g.mineTurns[p].slice();
+        t[i] = g.rules.mineTurns;
+        g.mineTurns = { ...g.mineTurns, [p]: t };
+      }
       ev.push({ t: 'ability', p, kind: 'mine', i });
     },
   },
@@ -149,21 +154,25 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDef>> = {
     id: 'strike',
     secret: false,
     noTarget: true,
-    // Useless (and not allowed) while the Avenger leads on points or the opponent has nothing to lose
-    targets: (g, p) => (g.scores[p] <= g.scores[opponent(p)] && g.scores[opponent(p)] > 0 ? [NO_TARGET] : []),
+    // Not allowed while the Avenger leads on points (allowed on a tie)
+    targets: (g, p) => (g.scores[p] <= g.scores[opponent(p)] ? [NO_TARGET] : []),
     apply(g, p, _i, ev) {
-      const opp = opponent(p);
-      const pts = Math.min(g.rules.strikeDamage, g.scores[opp]);
-      g.scores[opp] -= pts;
+      const pts = g.rules.strikePoints;
+      g.scores[p] += pts;
       ev.push({ t: 'ability', p, kind: 'strike', pts });
     },
   },
   stone: {
     id: 'stone',
     secret: false,
-    targets: (g, p) => openOf(g, p, c => !c.stone),
+    // Own or enemy face-up cards
+    targets(g) {
+      const res: number[] = [];
+      g.board.forEach((c, i) => { if (c && c.faceUp && !c.stone) res.push(i); });
+      return res;
+    },
     apply(g, p, i, ev) {
-      const target = setPiece(g, i, { stone: g.rules.effectTurns, haste: 0 });
+      const target = setPiece(g, i, { stone: g.rules.stoneTurns, stoneBy: p, haste: 0 });
       ev.push({ t: 'ability', p, kind: 'stone', i, target });
     },
   },

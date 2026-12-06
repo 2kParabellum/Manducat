@@ -1,6 +1,6 @@
 // Engine: game creation and applying actions. Knows nothing about UI or network.
 import { ABILITIES } from './abilities';
-import { CELLS } from './board';
+import { BIT, CELLS } from './board';
 import { bury, enterCell } from './enter';
 import type { ApplyContext } from './enter';
 import { identityOf, piecePoints } from './pieces';
@@ -43,6 +43,7 @@ export function createGame(setup: GameSetup): GameState {
     scores: { blue: 0, red: 0 },
     hand: { blue: 0, red: 0 },
     mines: new Array(CELLS).fill(0),
+    mineTurns: { blue: new Array(CELLS).fill(0), red: new Array(CELLS).fill(0) },
     cooldown: { blue: 0, red: 0 },
     quiet: { blue: 0, red: 0 },
     countdown: 0,
@@ -147,17 +148,33 @@ export function applyRaw(g: GameCore, a: Action, ctx: ApplyContext = {}): GameEv
   for (let i = 0; i < b.length; i++) {
     const c = b[i];
     if (!c || !c.faceUp) continue;
-    if (c.owner === opp && (c.poison || c.shield || c.stone)) {
+    // Stone counts the turns of the Gargoyle's opponent, whoever owns the card
+    if (c.stone && c.stoneBy !== p) b[i] = { ...c, stone: c.stone - 1 };
+    const cc = b[i] as Piece;
+    if (cc.owner === opp && (cc.poison || cc.shield)) {
+      b[i] = { ...cc, poison: cc.poison ? cc.poison - 1 : 0, shield: cc.shield ? cc.shield - 1 : 0 };
+    } else if (cc.owner === p && ((cc.haste && !justHasted) || cc.curseTurns)) {
+      const curseTurns = cc.curseTurns ? cc.curseTurns - 1 : 0;
       b[i] = {
-        ...c, poison: c.poison ? c.poison - 1 : 0, shield: c.shield ? c.shield - 1 : 0, stone: c.stone ? c.stone - 1 : 0,
-      };
-    } else if (c.owner === p && ((c.haste && !justHasted) || c.curseTurns)) {
-      const curseTurns = c.curseTurns ? c.curseTurns - 1 : 0;
-      b[i] = {
-        ...c, haste: c.haste && !justHasted ? c.haste - 1 : c.haste,
-        curseTurns, curse: curseTurns > 0 ? c.curse : 0,
+        ...cc, haste: cc.haste && !justHasted ? cc.haste - 1 : cc.haste,
+        curseTurns, curse: curseTurns > 0 ? cc.curse : 0,
       };
     }
+  }
+
+  // Mines live the Miner's own turns (not counting the turn the mine was placed), then blow up on their empty cell
+  if (g.mineTurns && g.mineTurns[p].some(t => t > 0)) {
+    const placed = a.type === 'ability' && a.kind === 'mine' ? a.i : -1;
+    const t = g.mineTurns[p].slice();
+    for (let i = 0; i < t.length; i++) {
+      if (t[i] <= 0 || i === placed) continue;
+      if (--t[i] === 0 && g.mines[i] & BIT[p]) {
+        g.mines = g.mines.slice();
+        g.mines[i] &= ~BIT[p];
+        ev.push({ t: 'mineGone', p, i });
+      }
+    }
+    g.mineTurns = { ...g.mineTurns, [p]: t };
   }
 
   // Game end

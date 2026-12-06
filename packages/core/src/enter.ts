@@ -28,7 +28,16 @@ export function enterCell(g: GameCore, p: Player, i: number, piece: Piece, ctx: 
   const lost = enemyMine ? 0 : Math.min(value, g.scores[piece.owner]);
   if (enemyMine) g.scores[enemy] += pts;
   else g.scores[piece.owner] -= lost;
-  if (m) { g.mines = g.mines.slice(); g.mines[i] = 0; }
+  if (m) {
+    g.mines = g.mines.slice();
+    g.mines[i] = 0;
+    if (g.mineTurns && (g.mineTurns.blue[i] || g.mineTurns.red[i])) {
+      const blue = g.mineTurns.blue.slice(), red = g.mineTurns.red.slice();
+      blue[i] = 0;
+      red[i] = 0;
+      g.mineTurns = { blue, red };
+    }
+  }
   g.board[i] = null;
   bury(g, piece);
   ev.push(enemyMine ? { t: 'boom', p, i, piece, pts, by: enemy } : { t: 'boom', p, i, piece, pts, by: piece.owner, lost });

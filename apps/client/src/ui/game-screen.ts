@@ -4,7 +4,7 @@ import {
   ABILITIES, BIT, CELLS, NO_TARGET, PLAYERS, abilityOf, abilityTargets, attackTargets, bannedAction, emptyCells, keyOf, moveTargets, scoutArea, scoutCorner,
   strength,
 } from '@manducat/core';
-import type { Action, CardIdentity, GameEvent, GameResult, Piece, Player, PlayerView, ScoutCell } from '@manducat/core';
+import type { Action, CardIdentity, RulesConfig, GameEvent, GameResult, Piece, Player, PlayerView, ScoutCell } from '@manducat/core';
 import { CHARACTER_INFO } from '../content/characters';
 import { NAMES, describeEvent, describeResult, plural } from '../content/describe';
 import type { GameSession, SessionUpdate } from '../session/types';
@@ -190,7 +190,7 @@ export class GameScreen {
       case 'flipM':
         this.vanishing = { i: e.i, card: { owner: e.owner, value: 'M' } };
         return 900;
-      case 'boom': this.fx[e.i] = 'boom'; return 900;
+      case 'boom': case 'mineGone': this.fx[e.i] = 'boom'; return 900;
       case 'poisonKill': this.fx[e.i] = 'poison'; return 900;
       case 'reflect': this.fx[e.to] = 'shield'; return 700;
       case 'scout': {
@@ -295,7 +295,7 @@ export class GameScreen {
     if (this.selected?.type === 'ability') { this.selected = null; return this.render(); }
     const kind = abilityOf(v.chars[pl])!;
     if (abilityTargets(v, pl).length === 0) {
-      return showToast(kind === 'strike' ? 'Strike works only when you are not ahead and the opponent has points' : 'No valid targets for the ability');
+      return showToast(kind === 'strike' ? 'Avenge works only when you are not ahead on points' : 'No valid targets for the ability');
     }
     if (ABILITIES[kind].noTarget) return this.submit({ type: 'ability', kind, i: NO_TARGET });
     this.selected = { type: 'ability' };
@@ -398,10 +398,12 @@ export class GameScreen {
       const fx = this.fx[i] ?? '';
       const van = this.vanishing?.i === i ? this.vanishing.card : null;
       const mineBits = card === null && !van ? this.visibleMines(i) : 0;
+      // Turns left for the mines this viewer knows the timers of (own mines; all in hot-seat debug)
+      const mineLeft = mineBits ? Math.max(v.mineTurns?.blue[i] ?? 0, v.mineTurns?.red[i] ?? 0) : 0;
       let base: string;
       if (van) base = 'v:' + keyOf(van.owner, van.value);
       else if (card) base = card.faceUp ? pieceSig(card) : peekCard ? 'back:peek:' + keyOf(peekCard.owner, peekCard.value) : 'back';
-      else base = mineBits ? 'mine' + mineBits : '';
+      else base = mineBits ? 'mine' + mineBits + ':' + mineLeft : '';
       const sig = base + (fx ? '|' + fx : '');
 
       const prev = el.dataset.sig ?? '';
@@ -409,11 +411,11 @@ export class GameScreen {
         const prevBase = prev.split('|')[0];
         el.innerHTML = '';
         if (van) {
-          const c = makeCardEl({ faceUp: true, owner: van.owner ?? 'blue', value: van.value as Piece['value'] }, v.rules.effectTurns, van.value === 'G');
+          const c = makeCardEl({ faceUp: true, owner: van.owner ?? 'blue', value: van.value as Piece['value'] }, v.rules, van.value === 'G');
           c.classList.add('vanish');
           el.appendChild(c);
         } else if (card) {
-          const c = !card.faceUp ? (peekCard ? makePeekEl(peekCard) : makeBackEl()) : makeCardEl(card, v.rules.effectTurns);
+          const c = !card.faceUp ? (peekCard ? makePeekEl(peekCard) : makeBackEl()) : makeCardEl(card, v.rules);
           if (prevBase.startsWith('back') && card.faceUp) c.classList.add('flip');
           else if (card.faceUp && card.value === 'M' && !prevBase.startsWith(card.owner + 'M') &&
             this.lastAction === 'place' && this.lastMove[0] === i) c.classList.add('pop');
@@ -422,6 +424,7 @@ export class GameScreen {
           const m = document.createElement('div');
           m.className = 'mine ' + (mineBits === 3 ? 'both' : mineBits === BIT.blue ? 'blue' : 'red');
           m.textContent = '💣';
+          if (mineLeft) m.insertAdjacentHTML('beforeend', `<small class="mine-t" title="Turns left">${mineLeft}</small>`);
           el.appendChild(m);
         }
         if (fx) {
@@ -489,7 +492,7 @@ export class GameScreen {
       handEl.innerHTML = '<span class="empty">empty</span>';
     } else {
       for (let k = 0; k < v.hand[pl]; k++) {
-        const cEl = makeCardEl({ faceUp: true, owner: pl, value: 'M' }, v.rules.effectTurns);
+        const cEl = makeCardEl({ faceUp: true, owner: pl, value: 'M' }, v.rules);
         if (!(pl === p && this.isLocal(pl))) cEl.classList.add('not-mine');
         if (pl === p && sel?.type === 'hand') cEl.classList.add('selected');
         if (guideHand) cEl.classList.add('guide');
@@ -574,7 +577,8 @@ function makeBar(kind: string, n: number, total: number): HTMLDivElement {
   return bar;
 }
 
-function makeCardEl(card: Piece, effectTurns: number, gold = false): HTMLDivElement {
+function makeCardEl(card: Piece, rules: RulesConfig, gold = false): HTMLDivElement {
+  const effectTurns = rules.effectTurns;
   const el = document.createElement('div');
   el.className = 'card ' + (gold ? 'gold' : card.owner);
   if (card.value === 'M') el.classList.add('mcard');
@@ -605,7 +609,7 @@ function makeCardEl(card: Piece, effectTurns: number, gold = false): HTMLDivElem
   if (card.stone) {
     el.classList.add('stoned');
     el.insertAdjacentHTML('beforeend', '<span class="badge stone">🗿</span>');
-    el.appendChild(makeBar('stone', card.stone, effectTurns));
+    el.appendChild(makeBar('stone', card.stone, rules.stoneTurns));
   }
   if (card.summoned) el.insertAdjacentHTML('beforeend', '<span class="badge summoned" title="Summoned">💀</span>');
   return el;

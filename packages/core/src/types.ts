@@ -36,8 +36,10 @@ export interface Piece {
   readonly shield?: number;
   /** Runner: own turns left on haste (one long move along a free path). Any move or attack by the card removes it. */
   readonly haste?: number;
-  /** Gargoyle: opponent turns left as stone (cannot move, attack or be captured). */
+  /** Gargoyle: turns left as stone (cannot move, attack or be captured); counts the turns of the player who is not stoneBy. */
   readonly stone?: number;
+  /** Who turned the card to stone (a Gargoyle may stone its own or an enemy card). */
+  readonly stoneBy?: Player;
   /** Necromancer's summoned 3: not part of the army, never goes to the graveyard. */
   readonly summoned?: boolean;
 }
@@ -93,8 +95,12 @@ export interface RulesConfig {
   abilityCooldown: number;
   /** Poison and shield last this many opponent turns. */
   effectTurns: number;
-  /** Avenger: points the strike takes from the opponent. */
-  strikeDamage: number;
+  /** Avenger: points the strike adds to the Avenger. */
+  strikePoints: number;
+  /** Gargoyle: stone lasts this many turns of the Gargoyle's opponent. */
+  stoneTurns: number;
+  /** Miner: a mine lives this many of the Miner's own turns, then blows up by itself (on its empty cell). */
+  mineTurns: number;
   /** Each player's army: [value, count]. */
   army: ReadonlyArray<readonly [UnitValue, number]>;
 }
@@ -111,6 +117,11 @@ export interface GameCore {
   hand: PerPlayer<number>;
   /** Mines: bitmask of owners (1 — blue, 2 — red). */
   mines: number[];
+  /**
+   * Miner's own turns left for each player's mine per cell (0 — no timer). Optional: AI simulations may omit it.
+   * In a player view only the viewer's own timers are filled.
+   */
+  mineTurns?: PerPlayer<number[]>;
   cooldown: PerPlayer<number>;
   quiet: PerPlayer<number>;
   /** Final countdown: half-moves left until the game ends (0 — not running). */
@@ -151,10 +162,12 @@ export type GameEvent =
   /** by — whose mine it was; pts — points the enemy miner scored; lost — points the owner lost on their own mine. */
   | { t: 'boom'; p: Player; i: number; piece: Piece; pts: number; by: Player; lost?: number }
   /** i and target are absent if the ability is secret (scout, mine) and the opponent sees the event. */
-  /** j — second cell of a swap; pts — points taken by the Avenger's strike. */
+  /** j — second cell of a swap; pts — points the Avenger's strike added. */
   | { t: 'ability'; p: Player; kind: AbilityId; i?: number; j?: number; target?: Piece; pts?: number }
   /** The final countdown has started: the game ends after this many own moves per player. */
   | { t: 'countdown'; p: Player; moves: number }
+  /** A mine of player p ran out of time and blew up on its empty cell (public: everyone sees where). */
+  | { t: 'mineGone'; p: Player; i: number }
   /** Scout result — a private event only for the scout. */
   | { t: 'scout'; p: Player; cells: ScoutCell[] }
   | { t: 'end'; result: GameResult };

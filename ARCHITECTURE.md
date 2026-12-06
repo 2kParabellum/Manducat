@@ -24,7 +24,7 @@ packages/
     series.ts        decks and best-of-N series
     rules-config.ts  default rule numbers (39 points, cooldown 15, etc.)
   ai/        artificial intelligence
-    knowledge.ts     what the bot knows beyond the view: peeked cards, likely mines (shared by all models)
+    knowledge.ts     what the bot knows beyond the view: peeked cards, likely mines; an expired enemy mine (public `mineGone` event) is crossed out (shared by all models)
     belief.ts        the position as the bot sees it, fast simulations (shared by all models)
     bot.ts           the Bot interface, createBot (picks a model; the stable one by default)
     models/          AI models side by side: index.ts (registry, STABLE_MODEL, tune)
@@ -134,6 +134,7 @@ Several AI models live side by side in `packages/ai/src/models/`, each in its ow
 - *Transposition table* (typed arrays, hash of the position): flips commute, so the same position is reached in many orders; the stored best move is tried first in the next iteration.
 - *Allocation-free hot paths* (integer move codes, inline line scans). The quiescence search is kept as deep as in B (captures to depth 6).
 - Switches for experiments: `--tune c.classes=0`, `c.tt=0`, `c.probe=0`, `c.exactCorr=1`.
+- Rule-specific evaluation: a ready Avenger strike is worth little (`strikeReady`), so the bot takes the +2 points instead of saving it; an own mine is worth less as it nears the end of its lifetime (`mineTurns`).
 
 **Next ideas.** Ability playbook (use cases of each ability as evaluation features and root plans, with puzzles); a cheaper (incremental) evaluation — it is now the main cost; information set search (ISMCTS) with determinization; weight tuning by self-play (`--tune`).
 
