@@ -12,7 +12,7 @@ import type { SimState } from '../../belief';
 export const W = {
   /** Combat value of a face-up card on the board. */
   power: { '1': 1.0, '2': 0.5, '3': 0.8, '5': 1.3, '8': 2.0, 'M': 2.5 } as Record<UnitValue, number>,
-  handM: 2.5,         // M in hand
+  handM: 3.5,         // M in hand: above an M on the board (free to place later, safe until then)
   tmThreat: 0.85,     // best capture available to the side to move
   otherThreat: 0.3,   // threat of the side not to move against a piece that can run away
   trapped: 0.8,       // ...against a piece that can neither run nor hit back

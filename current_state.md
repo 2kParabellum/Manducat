@@ -16,6 +16,8 @@ Goal: a smart Hard AI that is interesting to play against. Models are versioned 
    at the horizon), flip outcome classes, transposition table. Depth 4 in ~1–2 s instead of 20–60 s.
    C vs B (Hard, 2 s/move, 40 games): **25:15**. Same move as B at a fixed depth in 32/35 test positions
    (the differences come from the classes; without them 34/35).
+   Fix after a real game (an M placed where a red 8 took it for free): M in hand is worth more than an M on the
+   board (handM 2.5 → 3.5) and a refuted root move never ties the best. C vs B after it: **27:13**.
 6. ☐ Ability playbook: for every ability its real use cases as evaluation features / root plans + puzzles
    (e.g. Defender: shield an 8 and flip the cards around it; Witch: curse to turn a threat around; Miner: mine the escape cell).
 7. ☐ Model C: information set search (ISMCTS) with determinization, compare with B.
