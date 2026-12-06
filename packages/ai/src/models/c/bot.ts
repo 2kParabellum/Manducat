@@ -52,6 +52,9 @@ export function createBotC(player: Player, difficulty: Difficulty, opts: BotOpti
 
 interface Root { a: Action; adj: number; v: number }
 
+/** How far below the best a refuted (failed low) root move is put. */
+const FAIL_LOW_GAP = 1e-3;
+
 /** Root-only corrections: information value of scouting, anti-shuffling, stalling. */
 function rootAdjust(s: SimState, view: PlayerView, k: Knowledge, a: Action, lastMove: { from: number; to: number } | null): number {
   const me = k.me;
@@ -92,8 +95,14 @@ function choose(
           // The search only needs to tell whether r beats the best so far (taking its root correction into account)
           const v = actionValue(s, r.a, depth, bestTotal - r.adj, Infinity, 0);
           const total = v + r.adj;
-          done.push({ ...r, v: total });
-          if (total > bestTotal) bestTotal = total;
+          if (total > bestTotal) {
+            bestTotal = total;
+            done.push({ ...r, v: total });
+          } else {
+            // Failed low: the value is only an upper bound and may equal the best exactly — keep it strictly
+            // below, or a tie could put a refuted move first (it once put an M where an 8 took it for free)
+            done.push({ ...r, v: Math.min(total, bestTotal) - FAIL_LOW_GAP });
+          }
         }
       } catch (e) {
         if (e !== ABORT) throw e;

@@ -76,6 +76,26 @@ const PUZZLES: Puzzle[] = [
       { scores: { blue: 20, red: 21 }, countdown: 1 }, null),
     best: [{ type: 'attack', from: 30, to: 33 }],
   },
+  {
+    name: 'keeps the M in hand: no placement next to a red 8 line, save the attacked 3 instead',
+    // From a real game: blue 3 at B4 is attacked by the red 5 at C4; blue placed its M at A3,
+    // where the red 8 at C3 takes it for free. The 3 should step away (B4→B5, also eyeing the red 1).
+    view: position({
+      0: P('blue', '2'), 1: H, 2: P('red', '3'), 3: H, 4: P('red', '1'), 5: P('blue', '5'),
+      6: H, 7: P('blue', '2'), 8: H, 9: H, 11: P('red', '3'),
+      14: P('red', '8'), 15: H, 16: H,
+      19: P('blue', '3'), 20: P('red', '5'), 21: P('red', '2'), 22: H,
+      26: P('red', '1'), 27: H, 28: P('red', '1'),
+      31: H, 32: H, 33: P('red', '5'), 34: H, 35: P('red', '8'),
+    }, {
+      scores: { blue: 14, red: 13 }, hand: { blue: 1, red: 1 }, cooldown: { blue: 0, red: 6 },
+      chars: { blue: 'jack', red: 'defender' }, moveNumber: 50,
+      graveyard: [{ owner: 'blue', value: '5' }, { owner: 'blue', value: '8' }, { owner: 'red', value: '1' },
+        { owner: 'red', value: '2' }, { owner: 'red', value: '2' }, { owner: 'red', value: '3' },
+        { owner: null, value: 'G' }, { owner: null, value: 'G' }],
+    }, null),
+    avoid: a => a.type === 'place',
+  },
 ];
 
 function solve(model: ModelId, p: Puzzle): Action {
