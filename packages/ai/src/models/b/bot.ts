@@ -1,7 +1,7 @@
 // Model B — iterative deepening: search depth 1, 2, 3… until the time budget runs out,
 // each iteration starts with the best moves of the previous one (that makes alpha-beta cut more).
 import { listActions } from '@manducat/core';
-import type { Action, Player, PlayerView } from '@manducat/core';
+import type { Action, MoveThought, Player, PlayerView } from '@manducat/core';
 import type { Bot, BotOptions, Difficulty } from '../../bot';
 import { makeBelief, simApply } from '../../belief';
 import type { SimState } from '../../belief';
@@ -34,6 +34,7 @@ export function createBotB(player: Player, difficulty: Difficulty, opts: BotOpti
   if (opts.budgetMs !== undefined) cfg.budgetMs = opts.budgetMs;
   if (opts.depth !== undefined) { cfg.maxDepth = opts.depth; cfg.budgetMs = Infinity; }
   let lastMove: { from: number; to: number } | null = null;
+  let thought: MoveThought | null = null;
 
   return {
     player,
@@ -43,10 +44,16 @@ export function createBotB(player: Player, difficulty: Difficulty, opts: BotOpti
       knowledge.observe(view, events);
     },
     chooseAction(view) {
+      lastSearch.top = [];
       const a = choose(view, knowledge, cfg, random, lastMove);
       lastMove = a.type === 'move' ? { from: a.from, to: a.to } : null;
+      thought = lastSearch.top.length === 0 ? { model: 'b', forced: true } : {
+        model: 'b', depth: lastSearch.depth, nodes: lastSearch.nodes, ms: lastSearch.ms,
+        value: Math.round(lastSearch.value * 100) / 100, top: lastSearch.top.slice(),
+      };
       return a;
     },
+    lastThought: () => thought,
   };
 }
 

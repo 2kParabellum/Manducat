@@ -22,6 +22,7 @@ packages/
     engine.ts        game creation, applying actions, final countdown, game end
     view.ts          player view and event filtering
     series.ts        decks and best-of-N series
+    record.ts        game records (id, layout, rules, every move + the AI's thinking), replay, readable JSON
     rules-config.ts  default rule numbers (39 points, cooldown 15, etc.)
   ai/        artificial intelligence
     knowledge.ts     what the bot knows beyond the view: peeked cards, likely mines; an expired enemy mine (public `mineGone` event) is crossed out (shared by all models)
@@ -41,9 +42,13 @@ apps/
     src/ui/          screens: game, setup, campaign map, deck, dialogs; guide.ts: the coach interface
     src/content/     texts and data: characters, event messages, campaign levels, the tutorial script
   client/test/       tests for client content (the tutorial script is legal and complete)
-    src/meta/        settings and the player profile (unlocked characters, deck, campaign progress)
+    src/meta/        settings, the player profile (unlocked characters, deck, campaign progress),
+                     history.ts (game records in localStorage), github.ts (game records in a GitHub repo)
+    src/flow/archive.ts  saves every played game, uploads finished ones to GitHub when enabled
+    src/ui/history-screen.ts, replay-screen.ts  game history list and the replay viewer
 tools/
   sim.ts            bot tournament for balancing
+  replay.ts         a game record in the terminal; re-asks the AI at any position (--at N --think)
   inline-build.mjs  single-file build (GitHub Pages, embedded viewers)
 ```
 
@@ -95,6 +100,16 @@ How it is wired:
 - `Scenario` (`flow/match.ts`) = fixed `layout` + `botScript` + a `Guide` factory. `Match` passes the layout and bot script to `LocalSession` (the bot's k-th turn plays `botScript[k]` if legal, then it thinks on its own) and the guide to `GameScreen`.
 - `Guide` (`ui/guide.ts`) returns a `Coach` for the current view: the message above the board, an optional blocking button, and the only `expect`ed action. `GameScreen` highlights the expected piece/target, dims the rest of the board, rejects other actions with a shake of the message and hides Surrender while the game is scripted. The step is derived from `view.moveNumber`, so the guide keeps no game state of its own.
 - The same mechanism can drive future scripted levels or puzzle challenges.
+
+## Game history and replays
+
+Every game gets an id (`20261210-153012-k3f9`: start date, time, random suffix — sortable and file-name safe) and a `GameRecord` (`core/record.ts`): players (human / AI model + difficulty), characters, seed, the full rules and the **full initial layout** (so a record replays the same even if defaults or the shuffle change), every move, the result. For AI moves the record also keeps the bot's thinking (`MoveThought`: depth, nodes, time, value of the choice, the 8 best root moves with values) — `Bot.lastThought()`, reported by models B and C, passed back from the Web Worker with the action. Series games share `series.id`.
+
+- `LocalSession` builds the record as moves are played; `Match` hands it to `flow/archive.ts`, which saves it in localStorage (`meta/history.ts`, the 200 newest games; the oldest are dropped when storage is full) — finished games and games left midway.
+- GitHub (`meta/github.ts`): Settings → GitHub (repo, branch, folder, token, auto upload). Records are written as `games/<id>.json` through the REST contents API with a fine-grained token (Contents: Read and write) kept in the browser only. Reading a public repo needs no token: History → GitHub lists and opens them; a game can also be opened by id.
+- `replayRecord` replays a record with `createGame` + `applyAction` and returns every position and the events of every move. The replay viewer steps through it (buttons, slider, ← → Home End Space), shows the full truth, Blue's or Red's view (`getPlayerView`), and for the next move the AI's thinking; hovering an alternative highlights it on the board.
+- Files use `recordToJson`: one key per line, one move per line — readable in diffs.
+- `npm run replay -- <id|file> [--at N] [--think] [--model c] [--depth N]` prints a record; `--think` feeds a fresh bot every view and event the AI saw up to move N and asks what it would play now — to check whether a change to the AI fixes a bad decision, or to turn a position into a puzzle.
 
 ## Campaign
 
@@ -168,4 +183,5 @@ npm run typecheck  type check all packages
 npm run sim -- --games 20 --a hard:miner --b normal:jack    bot tournament (stable model)
 npm run sim -- --games 40 --a hard:jack@b --b hard:jack@a --budget 500    model B vs model A, 0.5 s per move
 npm run sim -- --a hard:jack@b --b hard:jack@a --tune b.ability=3          tuning experiment
+npm run replay -- 20261210-153012-k3f9 --at 24 --think                      what the AI would play now at move 24 of a recorded game
 ```

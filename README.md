@@ -22,5 +22,10 @@ After code changes rebuild it with `npm run pages` and commit `index.html`.
 - `npm test` — tests for rules, player views, series and bots
 - `npm run typecheck` — type checking
 - `npm run sim -- --games 20 --a normal:miner --b normal:jack` — bot tournament for balancing
+- `npm run replay -- <game id | file> [--at N --think]` — a recorded game in the terminal; ask today's AI about any position
+
+## Game history
+
+Every game is saved on the device with an id (Menu → Game history): replay it move by move, see what the AI thought about each of its moves (search depth, value, best alternatives), export it as JSON. With a GitHub token (Settings → GitHub) finished games are uploaded to `games/<id>.json` in the repository.
 
 Project structure and plans: [ARCHITECTURE.md](ARCHITECTURE.md).
