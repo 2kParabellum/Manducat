@@ -10,7 +10,8 @@ import { NAMES, describeEvent, describeResult, plural } from '../content/describ
 import { makeBackEl, makeCardEl, makePeekEl } from './cards';
 import { $, escapeHtml, showToast } from './dom';
 
-type Pov = 'all' | Player;
+/** table — as at a real table: face-down cards closed, secret mines unseen; all — the full truth (analysis). */
+type Pov = 'table' | 'all' | Player;
 
 const AUTOPLAY_MS = 900;
 
@@ -30,7 +31,7 @@ export class ReplayScreen {
   private replay: Replay | null = null;
   /** Current position: after `pos` moves. */
   private pos = 0;
-  private pov: Pov = 'all';
+  private pov: Pov = 'table';
   private alt: Action | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private cellEls: HTMLDivElement[] = [];
@@ -88,8 +89,6 @@ export class ReplayScreen {
     this.onBack = onBack;
     this.pos = 0;
     this.alt = null;
-    // Against the AI: start from the human's view? No — the full truth is what analysis needs
-    this.pov = 'all';
     $('replay-title').textContent = rec.title ?? (rec.mode === 'hotseat' ? 'Hot-seat' : 'Game vs AI');
     const d = new Date(rec.date);
     $('replay-id').textContent = `${rec.id} · ${d.toLocaleString()}` + (rec.series ? ` · game ${rec.series.game} of Bo${rec.series.bestOf}` : '');
@@ -158,7 +157,14 @@ export class ReplayScreen {
   private state(): GameState { return this.replay!.states[this.pos]; }
 
   private view(): PlayerView | null {
-    return this.pov === 'all' ? null : getPlayerView(this.state(), this.pov);
+    if (this.pov === 'all') return null;
+    const s = this.state();
+    if (this.pov === 'table') {
+      // A spectator at the table: face-down cards are closed and the mines are secret
+      const v = getPlayerView(s, null);
+      return { ...v, mines: v.mines.map(() => 0), mineTurns: undefined };
+    }
+    return getPlayerView(s, this.pov);
   }
 
   private renderBoard(): void {
