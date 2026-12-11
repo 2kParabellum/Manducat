@@ -38,6 +38,7 @@ export function getPlayerView(state: GameState, viewer: Player | null, opts: Vie
     countdown: state.countdown,
     recent: { blue: state.recent.blue.slice(), red: state.recent.red.slice() },
     chars: { ...state.chars },
+    jester: state.jester && { ...state.jester },
     result: state.result,
     graveyard: state.graveyard.slice(),
     moveNumber: state.moveNumber,

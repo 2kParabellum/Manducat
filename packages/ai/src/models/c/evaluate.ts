@@ -5,7 +5,7 @@
 //  - a shield is a delay, not immunity: a shielded piece that cannot run is still lost one tempo later;
 //  - a ready ability is worth more (using it costs a 15-turn cooldown), so it is not spent on nothing;
 //  - the final countdown: the closer its end, the more only the score (and the tie rule) matters.
-import { BIT, COL, NEIGHBORS, PLAYERS, RAYS, ROW, abilityOf, canBeat, opponent, piecePoints } from '@manducat/core';
+import { BIT, COL, NEIGHBORS, PLAYERS, RAYS, ROW, canBeat, cardOfKey, currentAbility, opponent, piecePoints } from '@manducat/core';
 import type { Piece, Player, UnitValue } from '@manducat/core';
 import type { SimState } from '../../belief';
 
@@ -30,6 +30,8 @@ export const W = {
   scoutCard: 0.8,     // scout: per unknown card in the area
   scoutMine: 3,       // scout: per likely mine in the area
   haste: 0.4,         // own hasted card (a long move is still available)
+  bless: 0.8,         // blessed card (+3 strength for a few turns)
+  concealed: 0.6,     // a face-down card whose identity is known (scouted or concealed): share of its combat value
   countdown: 10,      // final countdown: how much being ahead on points is worth at its very end
 };
 
@@ -59,7 +61,7 @@ export function evaluate(s: SimState, me: Player): number {
   v += W.handM * (s.hand[me] - s.hand[opp]);
 
   for (const p of PLAYERS) {
-    const kind = abilityOf(s.chars[p]);
+    const kind = currentAbility(s, p);
     if (kind) v += (p === me ? 1 : -1) * (kind === 'strike' ? W.strikeReady : W.ability) * (1 - s.cooldown[p] / R.abilityCooldown);
   }
 
@@ -73,9 +75,17 @@ export function evaluate(s: SimState, me: Player): number {
   let nOpen = 0;
   for (let i = 0; i < b.length; i++) {
     const c = b[i];
-    if (!c || !c.faceUp) continue;
+    if (!c) continue;
+    if (!c.faceUp) {
+      // A known face-down card: safe from attacks, but a flip is needed to bring it back into play
+      if (c.known && c.known !== 'G') {
+        const k = cardOfKey(c.known);
+        v += (k.owner === me ? 1 : -1) * W.concealed * W.power[k.value as UnitValue];
+      }
+      continue;
+    }
     open[nOpen++] = i;
-    v += (c.owner === me ? 1 : -1) * (W.power[c.value] - 0.25 * (c.curse ?? 0) + (c.haste ? W.haste : 0));
+    v += (c.owner === me ? 1 : -1) * (W.power[c.value] - 0.25 * (c.curse ?? 0) + (c.haste ? W.haste : 0) + (c.bless ? W.bless : 0));
     if (c.stone) continue;   // a stone card does not attack
     const rays = RAYS[i];
     for (let d = 0; d < 4; d++) {

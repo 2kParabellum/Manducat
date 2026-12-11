@@ -1,5 +1,6 @@
 // Character texts and icons. Mechanics live in @manducat/core (abilities.ts).
-import type { CharacterId, RulesConfig } from '@manducat/core';
+import { CHARACTERS, CHARACTER_IDS } from '@manducat/core';
+import type { AbilityId, CharacterId, RulesConfig } from '@manducat/core';
 
 export interface CharacterInfo {
   name: string;
@@ -29,7 +30,7 @@ export const CHARACTER_INFO: Readonly<Record<CharacterId, CharacterInfo>> = {
   witch: {
     name: 'Witch', icon: '🔮', verb: 'Curse',
     hint: 'Choose an enemy card to curse (not 1, M or an already cursed card)',
-    desc: r => `Lowers an enemy card\'s strength and points by 1 for ${r.effectTurns} of its owner\'s turns. Capturing doesn\'t lift it. A cursed card can\'t be cursed again. Not on 1 or M. A 1 still beats a cursed 8.`,
+    desc: r => `Lowers an enemy card\'s strength by 1 for ${r.effectTurns} of its owner\'s turns (its points don\'t change). Capturing doesn\'t lift it. A cursed card can\'t be cursed again. Not on 1 or M. A 1 still beats a cursed 8. On a blessed card it only lifts the Monk\'s blessing.`,
   },
   miner: {
     name: 'Miner', icon: '💣', verb: 'Mine',
@@ -54,7 +55,7 @@ export const CHARACTER_INFO: Readonly<Record<CharacterId, CharacterInfo>> = {
   necromancer: {
     name: 'Necromancer', icon: '💀', verb: 'Summon',
     hint: 'Choose an empty cell to summon a 3',
-    desc: () => 'Summons your own 3 on any empty cell. It stays until captured (worth 3 points). A mine on the cell blows it up.',
+    desc: () => 'Summons your own 3 on any empty cell. It stays until captured (worth 3 points). A mine on the cell blows it up. A Gravedigger can\'t turn it face down.',
   },
   avenger: {
     name: 'Avenger', icon: '⚔️', verb: 'Avenge',
@@ -65,6 +66,25 @@ export const CHARACTER_INFO: Readonly<Record<CharacterId, CharacterInfo>> = {
     hint: 'Choose any face-up card (yours or the enemy\'s) to turn to stone',
     desc: r => `Turns any face-up card — yours or the enemy\'s — to stone for ${r.stoneTurns} of your opponent\'s turns: it can\'t move or attack, but can\'t be captured either (it still blocks lines).`,
   },
+  jester: {
+    name: 'Jester', icon: '🎭',
+    desc: r => `Gets a random ability of another character. While it is ready, at the start of each of your turns it changes to another random one with a ${Math.round(r.jesterChance * 100)}% chance. During the cooldown it stays.`,
+  },
+  monk: {
+    name: 'Monk', icon: '🙏', verb: 'Bless',
+    hint: 'Choose your face-up card to bless (not M)',
+    desc: r => `Blesses your card: +3 strength for ${r.effectTurns} of your turns (its points don\'t change). Capturing doesn\'t lift it. On a cursed card it only lifts the Witch\'s curse. A 1 still beats a blessed 8.`,
+  },
+  gravedigger: {
+    name: 'Gravedigger', icon: '⚰️', verb: 'Bury',
+    hint: 'Choose a 2×2 area: its face-up cards are turned face down',
+    desc: () => 'Turns all face-up cards in a 2×2 area face down — yours and the enemy\'s. They lose all effects. Stone and summoned cards stay face up. Face-down cards can\'t be attacked: remember what was there!',
+  },
 };
+
+/** Texts of an ability: the ones of the character it belongs to (the Jester borrows them). */
+export function abilityInfo(kind: AbilityId): CharacterInfo {
+  return CHARACTER_INFO[CHARACTER_IDS.find(c => CHARACTERS[c].ability === kind)!];
+}
 
 export const charLabel = (c: CharacterId): string => `${CHARACTER_INFO[c].icon} ${CHARACTER_INFO[c].name}`;

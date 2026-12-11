@@ -30,11 +30,11 @@ On your turn you do exactly one action:
 
 - Attacks go like a rook: along a row or column, any distance. The attacker hits the **first card** on that line.
 - The target must be a **face-up enemy** card that the attacker can beat. Face-down cards block the line and cannot be attacked.
-- The attacker moves into the target's cell; the victim is removed. The attacker scores the victim's **value** in points (curses reduce it, see Witch).
+- The attacker moves into the target's cell; the victim is removed. The attacker scores the victim's **printed value** in points (curses and blessings change strength, not points).
 - Who beats whom:
   - A card beats any card of **equal or lower** strength.
   - **M** beats everything, and **everything beats M**. Capturing M gives **0 points**.
-  - A **1 beats an 8** (even a cursed 8).
+  - A **1 beats an 8** (even a cursed or blessed 8).
 
 ## Winning
 
@@ -53,20 +53,23 @@ On your turn you do exactly one action:
 
 - Using an ability takes your whole turn and counts as a quiet move.
 - An ability is ready at the start of the game. After use it can be used again only **15 own turns later**.
-- Timed effects: poison and shield last **5 opponent turns**; Runner's haste lasts **5 own turns**; Witch's curse lasts **5 turns of the cursed card's owner**; Gargoyle's stone lasts **3 turns of the Gargoyle's opponent**; a Miner's mine lives **10 of the Miner's own turns**.
+- Timed effects: poison and shield last **5 opponent turns**; Runner's haste and Monk's blessing last **5 own turns** (not counting the turn given); Witch's curse lasts **5 turns of the cursed card's owner**; Gargoyle's stone lasts **3 turns of the Gargoyle's opponent**; a Miner's mine lives **10 of the Miner's own turns**.
 
 | Character | Ability |
 |---|---|
 | **Jack** | No ability — the classic game. |
 | **Scout** | Secretly peeks at a 2×2 area: sees the face-down cards there and mines on empty cells. The opponent only learns that Scout was used, not where. (In the UI the peek lasts 3 seconds — then you must remember it.) |
 | **Poisoner** | Poisons one of **your own** face-up cards. Whoever captures it dies right after the capture: the attacker still scores the victim, and the Poisoner scores the attacker's full value. A shield does not save the attacker. |
-| **Witch** | Curses an **enemy** face-up card: −1 to its strength and points for **5 turns of the card's owner**, then the curse is gone. Capturing does **not** lift it. A cursed card can't be cursed again. Not on M, not on 1s. A 1 still beats a cursed 8. |
+| **Witch** | Curses an **enemy** face-up card: −1 to its strength for **5 turns of the card's owner** (its points don't change), then the curse is gone. Capturing does **not** lift it. A cursed card can't be cursed again. Not on M, not on 1s. A 1 still beats a cursed 8. On a **blessed** card the curse only lifts the blessing (a blessed 1 is a valid target). |
 | **Miner** | Secretly mines an empty cell (only the Miner sees it). Any card that enters the cell (move or placing M) explodes and is removed; the mine is used up. If it was an enemy mine, the mine's owner scores the card's value. If your own card blows up on your own mine, you **lose** the card's value in points (not below 0). Shields don't help. A mine lives **10 of the Miner's own turns** (not counting the turn it was placed), then blows up by itself on its empty cell: nobody is hurt, and both players see where it was. |
 | **Defender** | Shields one of **your own** face-up cards. The shield reflects one attack: the attacker stays in place, nothing is captured, and the shield breaks. Poison and mines go through the shield. |
 | **Swapper** | Swaps two orthogonally adjacent cards: yours, the opponent's or face-down ones (face-down cards are not revealed). Effects (curse, poison, shield, haste) travel with the cards. Stone cards can't be swapped. Both cells are occupied, so mines never trigger. |
 | **Runner** | Hastes one of **your own** face-up cards for **5 own turns**. While hasted, the card may move to any empty cell reachable along a free orthogonal path (any distance). Mines on the way don't matter — only a mine in the cell where it stops. A run can't end with an attack. **Any** move or attack by the hasted card uses the haste up. |
 | **Necromancer** | Summons a **3** of your own on any empty cell. It stays until it is captured and is worth 3 points like any 3. If the cell has a mine, the summoned card blows up (like placing M). Summoned cards are marked 💀 and are not part of the army (they don't count in the graveyard). |
 | **Avenger** | Avenges: the Avenger gets **+2 points**. Can't be used while the Avenger leads on points (works on a tie, including 0:0). No target. Reaching 39 this way wins. |
+| **Monk** | Blesses one of **your own** face-up cards: **+3 strength** for **5 own turns** (its points don't change). Capturing does **not** lift it. Not on M, not on an already blessed card. On a **cursed** card the blessing only lifts the curse. A 1 still beats a blessed 8. |
+| **Gravedigger** | Turns **all face-up cards** of a 2×2 area face down — your own and the enemy's. They lose all effects (curse, blessing, poison, shield, haste). Stone cards and summoned cards stay face up. Everybody saw what they were: remember it! Face-down cards block lines and can't be attacked; a flip brings them back (a face-down M goes to its owner's hand again). |
+| **Jester** | Has no ability of its own: holds a **random ability of another character** (never Jack's "none"). At the start of the game it gets one at random. While it is **ready**, at the start of each of the Jester's turns it changes to another random one with a **50%** chance (both players see it). During the cooldown it doesn't change. The cooldown is the same as the ability's own. |
 | **Gargoyle** | Turns **any** face-up card — your own or the enemy's — to **stone** for **3 turns of the Gargoyle's opponent**: it can't move or attack, and it can't be captured (it still blocks line attacks). Stone cards can't be swapped. Use it to protect your card or to freeze an enemy attacker. |
 
 ## Series (Bo3 / Bo5)

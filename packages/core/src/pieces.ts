@@ -4,16 +4,20 @@ import { PLAYERS } from './types';
 
 export const POWER: Readonly<Record<Exclude<UnitValue, 'M'>, number>> = { '1': 1, '2': 2, '3': 3, '5': 5, '8': 8 };
 
-/** Current strength of a card including curses. M is the strongest. */
-export const strength = (c: Piece): number => (c.value === 'M' ? 100 : POWER[c.value] - (c.curse ?? 0));
+/** Strength the Monk's blessing adds. */
+export const BLESS_POWER = 3;
 
-/** Points awarded for a captured card (curses reduce points too). */
+/** Current strength of a card including a curse (−1) and a blessing (+3). M is the strongest. */
+export const strength = (c: Piece): number =>
+  c.value === 'M' ? 100 : POWER[c.value] - (c.curse ?? 0) + (c.bless ? BLESS_POWER : 0);
+
+/** Points awarded for a captured card: its printed value (curses and blessings don't change points). */
 export const piecePoints = (c: Piece, rules: RulesConfig): number =>
-  c.value === 'M' ? rules.mPoints : POWER[c.value] - (c.curse ?? 0);
+  c.value === 'M' ? rules.mPoints : POWER[c.value];
 
 /**
  * Can a capture t. M beats everyone and everyone beats M. A real 1 beats a real
- * 8, even a cursed one. Otherwise strength must be at least equal.
+ * 8, even a cursed or blessed one. Otherwise strength must be at least equal.
  */
 export function canBeat(a: Piece, t: Piece): boolean {
   if (a.value === 'M' || t.value === 'M') return true;

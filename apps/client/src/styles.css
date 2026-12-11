@@ -292,6 +292,10 @@ body {
 .card.cursed .val { color: #e7c8ff; }
 .badge { position: absolute; font-size: 12px; line-height: 1; text-shadow: none; }
 .badge.curse { top: 3px; right: 4px; background: #8b3fd1; color: #fff; padding: 2px 4px; border-radius: 6px; font-weight: bold; }
+.badge.bless { top: 3px; right: 4px; background: #d9a514; color: #fff; padding: 2px 4px; border-radius: 6px; font-weight: bold; }
+.card.blessed .val { color: #fff3b8; }
+.card.blessed .orig { text-decoration: none; }
+.card.blessed { box-shadow: 0 0 0 2px #f2c94c inset; }
 .badge.poison { top: 3px; left: 4px; }
 .badge.shield { top: 3px; left: 4px; }
 .bar { position: absolute; left: 6px; right: 6px; height: 5px; display: flex; gap: 2px; }
@@ -311,6 +315,8 @@ body {
 .bar.stone i.on { background: #b9b2a6; }
 .bar.curse { bottom: 19px; }
 .bar.curse i.on { background: #b06cf0; }
+.bar.bless { bottom: 19px; }
+.bar.bless i.on { background: #f2c94c; }
 .card.hasted { box-shadow: 0 0 0 3px #ffd34d inset; }
 .card.stoned { box-shadow: 0 0 0 3px #b9b2a6 inset; filter: grayscale(.6); }
 
@@ -474,14 +480,14 @@ body {
   .ability-btn { margin-top: 2px; flex: 1 1 60%; }
   .quiet { margin-top: 0; }
   .badge { font-size: 9px; }
-  .badge.curse { padding: 1px 2px; }
+  .badge.curse, .badge.bless { padding: 1px 2px; }
   .card .orig { font-size: 10px; bottom: 1px; right: 3px; }
   .bar { height: 3px; left: 4px; right: 4px; }
   .bar.poison { bottom: 3px; }
   .bar.shield { bottom: 8px; }
   .bar.haste { top: 13px; }
   .bar.stone { top: 17px; }
-  .bar.curse { bottom: 13px; }
+  .bar.curse, .bar.bless { bottom: 13px; }
   .badge.haste, .badge.stone { bottom: 13px; }
   .mine { font-size: 20px; padding: 3px; }
   .fx { font-size: 32px; }

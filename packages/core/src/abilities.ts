@@ -3,7 +3,7 @@
 import { BIT, CELLS, NEIGHBORS, SIZE, idx, scoutArea } from './board';
 import { enterCell } from './enter';
 import type { ApplyContext } from './enter';
-import { identityOf, strength } from './pieces';
+import { POWER, identityOf, keyOf } from './pieces';
 import type { AbilityId, Cell, CharacterId, GameCore, GameEvent, Piece, Player } from './types';
 import { opponent } from './types';
 
@@ -37,6 +37,10 @@ const openOf = (g: GameCore, owner: Player, extra: (c: Piece) => boolean): numbe
   g.board.forEach((c, i) => { if (c && c.faceUp && c.owner === owner && extra(c)) res.push(i); });
   return res;
 };
+
+/** Gravedigger: face-up cards that can be turned face down (not stone, not summoned) in the 2×2 area at i. */
+const concealable = (g: GameCore, i: number): number[] =>
+  scoutArea(i).filter(j => { const c = g.board[j]; return !!c && c.faceUp && !c.stone && !c.summoned; });
 
 const setPiece = (g: GameCore, i: number, patch: Partial<Piece>): Piece => {
   const c = g.board[i] as Piece;
@@ -83,12 +87,45 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDef>> = {
   curse: {
     id: 'curse',
     secret: false,
-    // Not on M, not on 1s, not on a card that is already cursed
-    targets: (g, p) => openOf(g, opponent(p), c => c.value !== 'M' && strength(c) > 1 && !c.curse),
+    // Not on M, not on an already cursed card, not on a 1 (unless it is blessed: then the curse lifts the blessing)
+    targets: (g, p) => openOf(g, opponent(p), c => c.value !== 'M' && !c.curse && (!!c.bless || POWER[c.value] > 1)),
     apply(g, p, i, ev) {
-      // Lasts effectTurns turns of the card's owner
-      const target = setPiece(g, i, { curse: 1, curseTurns: g.rules.effectTurns });
+      // A blessed card only loses its blessing; otherwise the curse lasts effectTurns turns of the card's owner
+      const was = g.board[i] as Piece;
+      const target = setPiece(g, i, was.bless ? { bless: 0 } : { curse: 1, curseTurns: g.rules.effectTurns });
       ev.push({ t: 'ability', p, kind: 'curse', i, target });
+    },
+  },
+  bless: {
+    id: 'bless',
+    secret: false,
+    // Own face-up cards, not M, not already blessed
+    targets: (g, p) => openOf(g, p, c => c.value !== 'M' && !c.bless),
+    apply(g, p, i, ev) {
+      // A cursed card only loses its curse; otherwise +3 strength for effectTurns of its owner's turns
+      const was = g.board[i] as Piece;
+      const target = setPiece(g, i, was.curse ? { curse: 0, curseTurns: 0 } : { bless: g.rules.effectTurns });
+      ev.push({ t: 'ability', p, kind: 'bless', i, target });
+    },
+  },
+  conceal: {
+    id: 'conceal',
+    secret: false,
+    targets(g) {
+      const res: number[] = [];
+      for (let r = 0; r < SIZE - 1; r++) for (let c = 0; c < SIZE - 1; c++) if (concealable(g, idx(r, c)).length) res.push(idx(r, c));
+      return res;
+    },
+    apply(g, p, i, ev) {
+      // Face-up cards in the 2×2 area are turned face down and lose all effects. Everybody saw them,
+      // so the face-down card keeps its identity (`known` lets AI simulations flip it back exactly).
+      const concealed: { i: number; piece: Piece }[] = [];
+      for (const j of concealable(g, i)) {
+        const c = g.board[j] as Piece;
+        concealed.push({ i: j, piece: c });
+        g.board[j] = { faceUp: false, owner: c.owner, value: c.value, known: keyOf(c.owner, c.value) };
+      }
+      ev.push({ t: 'ability', p, kind: 'conceal', i, concealed });
     },
   },
   mine: {
@@ -195,7 +232,20 @@ export const CHARACTERS: Readonly<Record<CharacterId, CharacterDef>> = {
   necromancer: { id: 'necromancer', ability: 'summon' },
   avenger: { id: 'avenger', ability: 'strike' },
   gargoyle: { id: 'gargoyle', ability: 'stone' },
+  // The Jester has no ability of its own: it holds a random one of the others (GameCore.jester)
+  jester: { id: 'jester', ability: null },
+  monk: { id: 'monk', ability: 'bless' },
+  gravedigger: { id: 'gravedigger', ability: 'conceal' },
 };
 
 export const CHARACTER_IDS = Object.keys(CHARACTERS) as CharacterId[];
+/** A character's own ability (the Jester has none of its own: see currentAbility). */
 export const abilityOf = (ch: CharacterId): AbilityId | null => CHARACTERS[ch].ability;
+
+/** Abilities a Jester can get: every other character's ability. */
+export const JESTER_ABILITIES: readonly AbilityId[] =
+  CHARACTER_IDS.map(c => CHARACTERS[c].ability).filter((a): a is AbilityId => a !== null);
+
+/** The ability player p can use now: the character's own one, or the Jester's current one. */
+export const currentAbility = (g: GameCore, p: Player): AbilityId | null =>
+  g.chars[p] === 'jester' ? g.jester?.[p] ?? null : CHARACTERS[g.chars[p]].ability;

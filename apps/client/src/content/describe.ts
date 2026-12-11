@@ -1,7 +1,7 @@
 // Texts for game events and results.
 import { coordName, opponent, strength } from '@manducat/core';
 import type { CardIdentity, GameEvent, GameResult, Piece, Player, PlayerView } from '@manducat/core';
-import { CHARACTER_INFO } from './characters';
+import { CHARACTER_INFO, abilityInfo } from './characters';
 
 export const NAMES: Readonly<Record<Player, string>> = { blue: 'Blue', red: 'Red' };
 
@@ -15,7 +15,7 @@ export interface EventText {
   toast?: string;
 }
 
-const showVal = (c: Piece): string => (c.curse ? `${c.value}→${strength(c)}` : c.value);
+const showVal = (c: Piece): string => (c.curse || c.bless ? `${c.value}→${strength(c)}` : c.value);
 const card = (c: CardIdentity): string => (c.owner ? `${NAMES[c.owner].toLowerCase()} ${c.value}` : c.value);
 
 export const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -55,19 +55,34 @@ export function describeEvent(e: GameEvent, view: PlayerView, name: NameFn): Eve
     }
     case 'ability': {
       const ch = CHARACTER_INFO[view.chars[e.p]];
-      let msg = `${ch.icon} ${name(e.p)} · ${ch.name}: `;
+      const ab = abilityInfo(e.kind);
+      let msg = view.chars[e.p] === 'jester'
+        ? `${ch.icon} ${name(e.p)} · ${ch.name} (${ab.icon} ${ab.verb}): `
+        : `${ch.icon} ${name(e.p)} · ${ch.name}: `;
       const where = e.i !== undefined ? ` (${coordName(e.i)})` : '';
       if (e.kind === 'scout') msg += 'peeked at 4 cards';
       else if (e.kind === 'mine') msg += 'mined a cell';
       else if (e.kind === 'poison') msg += `poisoned ${e.target!.value}${where}`;
       else if (e.kind === 'shield') msg += `shielded ${e.target!.value}${where}`;
+      else if (e.kind === 'curse' && e.target!.bless) msg += `lifted the blessing from ${showVal(e.target!)}${where}`;
       else if (e.kind === 'curse') msg += `cursed ${showVal(e.target!)}${where} — strength is now ${strength(e.target!) - 1} for ${plural(view.rules.effectTurns, 'turn')}`;
+      else if (e.kind === 'bless' && e.target!.curse) msg += `lifted the curse from ${showVal(e.target!)}${where}`;
+      else if (e.kind === 'bless') msg += `blessed ${e.target!.value}${where} — strength is now ${strength(e.target!) + 3} for ${plural(view.rules.effectTurns, 'turn')}`;
+      else if (e.kind === 'conceal') {
+        const list = (e.concealed ?? []).map(c => `${card(c.piece)} ${coordName(c.i)}`).join(', ');
+        msg += `turned face down: ${list}`;
+      }
       else if (e.kind === 'swap') msg += `swapped ${coordName(e.i!)} and ${coordName(e.j!)}`;
       else if (e.kind === 'haste') msg += `hasted ${e.target!.value}${where} — it may run along a free path`;
       else if (e.kind === 'summon') msg += `summoned a 3${where}`;
       else if (e.kind === 'strike') msg += `avenged — +${plural(e.pts ?? 0, 'point')}`;
       else if (e.kind === 'stone') msg += `turned ${e.target!.owner === e.p ? 'own' : 'enemy'} ${e.target!.value}${where} to stone for ${plural(view.rules.stoneTurns, 'turn')}`;
       return { cls: e.p, log: msg + '.', toast: msg };
+    }
+    case 'jester': {
+      const ab = abilityInfo(e.kind);
+      const msg = `🎭 ${name(e.p)} · Jester: the ability changed to ${ab.icon} ${ab.verb} (${ab.name}).`;
+      return { cls: e.p, log: msg, toast: msg };
     }
     case 'mineGone': {
       const msg = `💥 ${name(e.p)}'s mine on ${coordName(e.i)} ran out of time and blew up.`;

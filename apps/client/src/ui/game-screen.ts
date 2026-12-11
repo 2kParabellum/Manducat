@@ -1,11 +1,11 @@
 // Game screen. Draws only the player view from the session and submits actions to it.
 // Session updates are played one by one: first the move's animations, then the next move.
 import {
-  ABILITIES, BIT, CELLS, NO_TARGET, PLAYERS, abilityOf, abilityTargets, attackTargets, bannedAction, emptyCells, keyOf, moveTargets, scoutArea, scoutCorner,
+  ABILITIES, BIT, CELLS, NO_TARGET, PLAYERS, abilityTargets, currentAbility, attackTargets, bannedAction, emptyCells, keyOf, moveTargets, scoutArea, scoutCorner,
   strength,
 } from '@manducat/core';
 import type { Action, CardIdentity, RulesConfig, GameEvent, GameResult, Piece, Player, PlayerView, ScoutCell } from '@manducat/core';
-import { CHARACTER_INFO } from '../content/characters';
+import { CHARACTER_INFO, abilityInfo } from '../content/characters';
 import { NAMES, describeEvent, describeResult, plural } from '../content/describe';
 import type { GameSession, SessionUpdate } from '../session/types';
 import { $, askConfirm, showToast, sleep } from './dom';
@@ -231,7 +231,7 @@ export class GameScreen {
     const p = v.turn;
 
     if (sel?.type === 'ability') {
-      const kind = abilityOf(v.chars[p])!;
+      const kind = currentAbility(v, p)!;
       const def = ABILITIES[kind];
       if (def.partners) {
         // Two-cell ability: first pick a card, then its partner
@@ -246,7 +246,7 @@ export class GameScreen {
         this.selected = null;
         return this.render();
       }
-      const t = kind === 'scout' ? scoutCorner(i) : i;
+      const t = areaAbility(kind) ? scoutCorner(i) : i;
       if (abilityTargets(v, p).includes(t)) return this.submit({ type: 'ability', kind, i: t });
       this.selected = null;
       return this.render();
@@ -291,9 +291,9 @@ export class GameScreen {
   private onAbilityClick(pl: Player): void {
     const v = this.view;
     if (!v || !this.canAct() || pl !== v.turn) return;
-    if (!abilityOf(v.chars[pl]) || v.cooldown[pl] > 0) return;
+    if (!currentAbility(v, pl) || v.cooldown[pl] > 0) return;
     if (this.selected?.type === 'ability') { this.selected = null; return this.render(); }
-    const kind = abilityOf(v.chars[pl])!;
+    const kind = currentAbility(v, pl)!;
     if (abilityTargets(v, pl).length === 0) {
       return showToast(kind === 'strike' ? 'Avenge works only when you are not ahead on points' : 'No valid targets for the ability');
     }
@@ -362,8 +362,8 @@ export class GameScreen {
     } else if (sel?.type === 'hand') {
       places = emptyCells(v.board);
     } else if (sel?.type === 'ability') {
-      const kind = abilityOf(v.chars[p])!;
-      if (kind === 'scout') { if (this.hover !== null) scoutCells = scoutArea(scoutCorner(this.hover)); }
+      const kind = currentAbility(v, p)!;
+      if (areaAbility(kind)) { if (this.hover !== null) scoutCells = scoutArea(scoutCorner(this.hover)); }
       else if (sel.first !== undefined) abil = ABILITIES[kind].partners!(v, p, sel.first);
       else abil = abilityTargets(v, p);
     }
@@ -454,7 +454,7 @@ export class GameScreen {
 
     let hint = '';
     if (sel?.type === 'ability' && sel.first !== undefined) hint = 'Now choose a neighbouring card to swap with · Esc to cancel';
-    else if (sel?.type === 'ability') hint = (CHARACTER_INFO[v.chars[p]].hint ?? '') + ' · Esc to cancel';
+    else if (sel?.type === 'ability') hint = (abilityInfo(currentAbility(v, p)!).hint ?? '') + ' · Esc to cancel';
     else if (sel?.type === 'hand') hint = 'Choose an empty cell for M · Esc to cancel';
     else if (banned >= 0) hint = 'Rule of Three Repeats: the red cell is blocked this turn';
     $('hint-line').textContent = hint;
@@ -502,14 +502,17 @@ export class GameScreen {
     }
 
     const btn = $<HTMLButtonElement>(`ability-${pl}`);
-    if (!ch.verb) {
+    const kind = currentAbility(v, pl);
+    if (!kind) {
       btn.className = 'ability-btn hidden';
     } else {
+      const ab = abilityInfo(kind);
       const cd = v.cooldown[pl];
       const mine = pl === p && !v.result && this.isLocal(pl);
       btn.className = 'ability-btn' + (cd === 0 ? ' ready' : '') + (mine && sel?.type === 'ability' ? ' active' : '');
       btn.disabled = !mine || cd > 0 || this.processing || this.queue.length > 0;
-      btn.innerHTML = `${ch.icon} ${ch.verb}<small>${cd === 0 ? 'ready' : `in ${plural(cd, 'turn')}`}</small>`;
+      btn.innerHTML = `${ab.icon} ${ab.verb}<small>${cd === 0 ? 'ready' : `in ${plural(cd, 'turn')}`}</small>`;
+      btn.title = v.chars[pl] === 'jester' ? `Jester's current ability: ${ab.name} — ${ab.desc(v.rules)}` : '';
     }
 
     const q = v.quiet[pl];
@@ -542,6 +545,9 @@ export class GameScreen {
   }
 }
 
+/** Abilities whose target is a 2×2 area (picked by its top-left corner). */
+const areaAbility = (kind: string): boolean => kind === 'scout' || kind === 'conceal';
+
 /** Cells to highlight for the expected action: the piece to pick first, then its target. */
 function guideTargets(a: Action, sel: Selection | null): number[] {
   switch (a.type) {
@@ -557,7 +563,7 @@ function guideTargets(a: Action, sel: Selection | null): number[] {
 
 function pieceSig(c: Piece): string {
   return c.owner + c.value + 'c' + (c.curse ?? 0) + 'p' + (c.poison ?? 0) + 's' + (c.shield ?? 0) + 'k' + (c.curseTurns ?? 0) +
-    'h' + (c.haste ?? 0) + 'x' + (c.stone ?? 0) + (c.summoned ? 'z' : '');
+    'h' + (c.haste ?? 0) + 'x' + (c.stone ?? 0) + 'b' + (c.bless ?? 0) + (c.summoned ? 'z' : '');
 }
 
 function makeBackEl(): HTMLDivElement {
@@ -584,12 +590,17 @@ function makeCardEl(card: Piece, rules: RulesConfig, gold = false): HTMLDivEleme
   if (card.value === 'M') el.classList.add('mcard');
   const val = document.createElement('span');
   val.className = 'val';
-  val.textContent = gold ? 'G' : card.curse ? String(strength(card)) : card.value;
+  val.textContent = gold ? 'G' : card.curse || card.bless ? String(strength(card)) : card.value;
   el.appendChild(val);
   if (card.curse) {
     el.classList.add('cursed');
     el.insertAdjacentHTML('beforeend', `<span class="orig">${card.value}</span><span class="badge curse">−${card.curse}</span>`);
     if (card.curseTurns) el.appendChild(makeBar('curse', card.curseTurns, effectTurns));
+  }
+  if (card.bless) {
+    el.classList.add('blessed');
+    el.insertAdjacentHTML('beforeend', `<span class="orig">${card.value}</span><span class="badge bless">+3</span>`);
+    el.appendChild(makeBar('bless', card.bless, effectTurns));
   }
   if (card.poison) {
     el.classList.add('poisoned');

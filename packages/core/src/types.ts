@@ -26,10 +26,12 @@ export interface Piece {
   readonly faceUp: true;
   readonly owner: Player;
   readonly value: UnitValue;
-  /** Curse: minus to strength and points (0 or 1 — a cursed card can't be cursed again). */
+  /** Curse: minus to strength (0 or 1 — a cursed card can't be cursed again). Points are not changed. */
   readonly curse?: number;
   /** Owner's turns left on the curse; when it runs out the curse is gone. Capturing doesn't lift it. */
   readonly curseTurns?: number;
+  /** Monk's blessing: owner's turns left on +3 strength (points are not changed). Capturing doesn't lift it. */
+  readonly bless?: number;
   /** Opponent turns left on the poison. */
   readonly poison?: number;
   /** Opponent turns left on the shield. */
@@ -47,7 +49,8 @@ export interface Piece {
 /**
  * A face-down card. In the real game state (GameState) owner/value are filled in,
  * in a player's view (PlayerView) they are not: players don't know face-down cards.
- * known — AI-only field (a card it has peeked at).
+ * known — a card whose identity is known: one the AI has peeked at, or one the Gravedigger
+ * turned face down (everybody saw it). Never sent in a view.
  */
 export interface Concealed {
   readonly faceUp: false;
@@ -58,10 +61,13 @@ export interface Concealed {
 
 export type Cell = Piece | Concealed | null;
 
-export type AbilityId = 'scout' | 'poison' | 'curse' | 'mine' | 'shield' | 'swap' | 'haste' | 'summon' | 'strike' | 'stone';
+export type AbilityId =
+  | 'scout' | 'poison' | 'curse' | 'mine' | 'shield' | 'swap' | 'haste' | 'summon' | 'strike' | 'stone'
+  | 'bless' | 'conceal';
 export type CharacterId =
   | 'jack' | 'scout' | 'poisoner' | 'witch' | 'miner' | 'defender'
-  | 'swapper' | 'runner' | 'necromancer' | 'avenger' | 'gargoyle';
+  | 'swapper' | 'runner' | 'necromancer' | 'avenger' | 'gargoyle'
+  | 'jester' | 'monk' | 'gravedigger';
 
 /** A player's action for the turn. */
 export type Action =
@@ -99,6 +105,8 @@ export interface RulesConfig {
   strikePoints: number;
   /** Gargoyle: stone lasts this many turns of the Gargoyle's opponent. */
   stoneTurns: number;
+  /** Jester: chance that a ready ability changes at the start of the Jester's turn. */
+  jesterChance: number;
   /** Miner: a mine lives this many of the Miner's own turns, then blows up by itself (on its empty cell). */
   mineTurns: number;
   /** Each player's army: [value, count]. */
@@ -129,6 +137,8 @@ export interface GameCore {
   /** Rule of Three Repeats: each player's last own actions as repeat keys (see repeatKey). */
   recent: PerPlayer<readonly string[]>;
   chars: PerPlayer<CharacterId>;
+  /** Jester: the ability a Jester currently has (public). Absent for other characters. */
+  jester?: Partial<PerPlayer<AbilityId>>;
   result: GameResult | null;
   /** Captured/killed cards and collected G — public information. */
   graveyard?: CardIdentity[];
@@ -162,8 +172,10 @@ export type GameEvent =
   /** by — whose mine it was; pts — points the enemy miner scored; lost — points the owner lost on their own mine. */
   | { t: 'boom'; p: Player; i: number; piece: Piece; pts: number; by: Player; lost?: number }
   /** i and target are absent if the ability is secret (scout, mine) and the opponent sees the event. */
-  /** j — second cell of a swap; pts — points the Avenger's strike added. */
-  | { t: 'ability'; p: Player; kind: AbilityId; i?: number; j?: number; target?: Piece; pts?: number }
+  /** j — second cell of a swap; pts — points the Avenger's strike added; concealed — the Gravedigger's cards turned face down. */
+  | { t: 'ability'; p: Player; kind: AbilityId; i?: number; j?: number; target?: Piece; pts?: number; concealed?: { i: number; piece: Piece }[] }
+  /** The Jester's ability changed (public). */
+  | { t: 'jester'; p: Player; kind: AbilityId }
   /** The final countdown has started: the game ends after this many own moves per player. */
   | { t: 'countdown'; p: Player; moves: number }
   /** A mine of player p ran out of time and blew up on its empty cell (public: everyone sees where). */

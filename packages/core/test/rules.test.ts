@@ -58,10 +58,10 @@ describe('poison', () => {
 });
 
 describe('curse', () => {
-  it('reduces strength and points', () => {
+  it('reduces strength, not points', () => {
     const c8 = P('red', '8', { curse: 1 });
     expect(strength(c8)).toBe(7);
-    expect(piecePoints(c8, DEFAULT_RULES)).toBe(7);
+    expect(piecePoints(c8, DEFAULT_RULES)).toBe(8);
   });
 
   it('a real 1 beats a cursed 8, a cursed 2 does not beat an 8', () => {

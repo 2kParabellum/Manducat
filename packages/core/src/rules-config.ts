@@ -12,5 +12,6 @@ export const DEFAULT_RULES: Readonly<RulesConfig> = Object.freeze<RulesConfig>({
   strikePoints: 2,
   stoneTurns: 3,
   mineTurns: 10,
+  jesterChance: 0.5,
   army: [['1', 4], ['2', 3], ['3', 3], ['5', 2], ['8', 2], ['M', 1]],
 });

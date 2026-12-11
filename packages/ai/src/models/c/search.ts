@@ -11,15 +11,15 @@
 //  - allocation-free hot paths (integer move codes, inline ray scans).
 // Everything else is as in model B: quiescence plays out captures to depth 6, inner flips cost two plies,
 // only "contact" flips plus two quiet representatives are searched inside the tree.
-import { POWER, RAYS, canBeat, listActions, opponent, piecePoints, scoutArea } from '@manducat/core';
+import { JESTER_ABILITIES, POWER, RAYS, canBeat, listActions, opponent, piecePoints, scoutArea } from '@manducat/core';
 import type { AbilityId, Action, Cell, Piece, Player } from '@manducat/core';
 import { simApply } from '../../belief';
 import type { SimState } from '../../belief';
 import { W, WIN_VALUE, evaluate } from './evaluate';
 
-/** Abilities that make sense deep in the search (scout, mines, swaps and summons — many targets — only at the root). */
+/** Abilities that make sense deep in the search (scout, mines, swaps, summons and concealing — many targets — only at the root). */
 export const tacticalAbility = (kind: AbilityId): boolean =>
-  kind !== 'scout' && kind !== 'mine' && kind !== 'swap' && kind !== 'summon';
+  kind !== 'scout' && kind !== 'mine' && kind !== 'swap' && kind !== 'summon' && kind !== 'conceal';
 
 /** Hard time limit: when exceeded, the search is aborted by throwing ABORT. */
 export const ABORT = Symbol('abort');
@@ -110,6 +110,7 @@ function mix(x: number): void {
 }
 
 const VALUE_CODE: Record<string, number> = { '1': 1, '2': 2, '3': 3, '5': 4, '8': 5, M: 6 };
+const JESTER_CODE: Record<string, number> = Object.fromEntries(JESTER_ABILITIES.map((k, n) => [k, n + 1]));
 
 function cellCode(c: Cell): number {
   if (c === null) return 0;
@@ -121,7 +122,8 @@ function cellCode(c: Cell): number {
   }
   return (1 << 22) | (c.owner === 'blue' ? 1 : 0) | (VALUE_CODE[c.value] << 1) | ((c.curse ?? 0) << 4) |
     (Math.min(c.curseTurns ?? 0, 7) << 5) | (Math.min(c.poison ?? 0, 7) << 8) | (Math.min(c.shield ?? 0, 7) << 11) |
-    (Math.min(c.haste ?? 0, 7) << 14) | (Math.min(c.stone ?? 0, 7) << 17) | (c.summoned ? 1 << 20 : 0) | (c.stoneBy === 'blue' ? 1 << 21 : 0);
+    (Math.min(c.haste ?? 0, 7) << 14) | (Math.min(c.stone ?? 0, 7) << 17) | (c.summoned ? 1 << 20 : 0) | (c.stoneBy === 'blue' ? 1 << 21 : 0) |
+    (Math.min(c.bless ?? 0, 7) << 23);
 }
 
 /** Hash of everything the search result depends on (sets h1, h2). */
@@ -133,6 +135,7 @@ function hashState(s: SimState): void {
   mix(s.scores.blue << 8 | s.scores.red);
   mix(s.hand.blue << 4 | s.hand.red | (s.cooldown.blue << 8) | (s.cooldown.red << 16));
   mix(s.quiet.blue << 8 | s.quiet.red | (s.countdown << 16));
+  if (s.jester) mix(0x6a000000 | (JESTER_CODE[s.jester.blue ?? ''] ?? 0) << 5 | (JESTER_CODE[s.jester.red ?? ''] ?? 0));
   const m = s.mines;
   const mt = s.mineTurns;
   for (let i = 0; i < m.length; i++) {

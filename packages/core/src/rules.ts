@@ -1,5 +1,5 @@
 // Which actions are possible in a position.
-import { ABILITIES, abilityOf } from './abilities';
+import { ABILITIES, currentAbility } from './abilities';
 import { DIRS, NEIGHBORS, RAYS, idx, inside, rc } from './board';
 import { canBeat } from './pieces';
 import type { AbilityId, Action, Cell, GameCore, Player } from './types';
@@ -67,12 +67,12 @@ export function emptyCells(board: readonly Cell[]): number[] {
 }
 
 export function abilityTargets(g: GameCore, p: Player): number[] {
-  const kind = abilityOf(g.chars[p]);
+  const kind = currentAbility(g, p);
   return kind ? ABILITIES[kind].targets(g, p) : [];
 }
 
 export const abilityReady = (g: GameCore, p: Player): boolean =>
-  abilityOf(g.chars[p]) !== null && g.cooldown[p] === 0;
+  currentAbility(g, p) !== null && g.cooldown[p] === 0;
 
 // ---------- Rule of Three Repeats ----------
 
@@ -139,7 +139,7 @@ function rawActions(g: GameCore, player: Player, abilityFilter?: (kind: AbilityI
   if (g.hand[player] > 0 && hasEmpty) {
     for (let i = 0; i < board.length; i++) if (board[i] === null) acts.push({ type: 'place', i });
   }
-  const kind = abilityOf(g.chars[player]);
+  const kind = currentAbility(g, player);
   if (kind && g.cooldown[player] === 0 && (!abilityFilter || abilityFilter(kind))) {
     const def = ABILITIES[kind];
     for (const i of def.targets(g, player)) {

@@ -8,7 +8,7 @@ export function positionKey(g: GameCore): string {
   for (const c of g.board) {
     k += c === null ? '.' : !c.faceUp ? '#'
       : c.owner[0] + c.value + (c.curse || '') + (c.poison ? 'p' : '') + (c.shield ? 's' : '') +
-        (c.haste ? 'h' : '') + (c.stone ? 'x' : '') + ',';
+        (c.haste ? 'h' : '') + (c.stone ? 'x' : '') + (c.bless ? 'b' : '') + ',';
   }
   return k;
 }
@@ -47,6 +47,10 @@ export class Knowledge {
           if (e.kind === 'mine' && e.p === enemy) this.enemyMined(view);
           else if (e.kind === 'summon' && e.i !== undefined) this.entered(e.i, events, prevMines);
           else if (e.kind === 'swap' && e.i !== undefined && e.j !== undefined) this.swapped(e.i, e.j);
+          else if (e.kind === 'conceal' && e.concealed) {
+            // The Gravedigger turned face-up cards face down: everybody saw what they were
+            for (const c of e.concealed) this.known.set(c.i, keyOf(c.piece.owner, c.piece.value));
+          }
           break;
         case 'scout':
           if (e.p !== this.me) break;

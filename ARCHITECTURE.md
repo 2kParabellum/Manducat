@@ -16,7 +16,8 @@ packages/
     types.ts         types: cards, actions, events, state, rule settings
     board.ts         6×6 board geometry
     pieces.ts        strength, points, "who beats whom"
-    abilities.ts     characters and abilities (registry; one-cell, two-cell and no-target abilities)
+    abilities.ts     characters and abilities (registry; one-cell, two-cell, area and no-target abilities);
+                     currentAbility() — the ability a player can use now (the Jester's changes, see GameCore.jester)
     enter.ts         shared helpers: a piece entering a cell (mines), a piece leaving the game (graveyard)
     rules.ts         legal actions, action validation, Rule of Three Repeats ban
     engine.ts        game creation, applying actions, final countdown, game end
@@ -102,7 +103,7 @@ A level is data (`client/src/content/campaign.ts`): the opponent's deck, AI diff
 
 ## How a character is added
 
-1. `core/src/types.ts`: add the id to `CharacterId` (and to `AbilityId` if the ability is new).
+1. `core/src/types.ts`: add the id to `CharacterId` (and to `AbilityId` if the ability is new). Always ask for a player's ability with `currentAbility(g, p)`, never `abilityOf(g.chars[p])`: the Jester holds a random ability of another character (`GameCore.jester`, rolled in `engine.ts` `jesterTurnStart` from the seed and move number, public `jester` event). A new character's ability automatically joins the Jester's pool (`JESTER_ABILITIES`).
 2. `core/src/abilities.ts`: describe the ability (`targets` and `apply`) and add an entry to `CHARACTERS`. Two-cell abilities (swap) also define `partners`; abilities without a target set `noTarget` and use `NO_TARGET`. Effects that change movement or captures go into `moveTargets` / `attackTargets` in `rules.ts`; timed effects count down in `engine.ts`.
 3. `client/src/content/characters.ts`: name, icon, description, hint.
 4. If the ability has special value for the AI (like scouting or mines), teach the stable model (`ai/src/models/<id>/evaluate.ts` and `search.ts`; frozen models are left alone). Abilities with many targets are root-only in the search (`tacticalAbility`). If it moves face-down cards or adds cards, update `ai/src/knowledge.ts` / `belief.ts`.
@@ -134,6 +135,7 @@ Several AI models live side by side in `packages/ai/src/models/`, each in its ow
 - *Transposition table* (typed arrays, hash of the position): flips commute, so the same position is reached in many orders; the stored best move is tried first in the next iteration.
 - *Allocation-free hot paths* (integer move codes, inline line scans). The quiescence search is kept as deep as in B (captures to depth 6).
 - Switches for experiments: `--tune c.classes=0`, `c.tt=0`, `c.probe=0`, `c.exactCorr=1`.
+- Known face-down cards (scouted, or turned face down by the Gravedigger — everybody saw them; `knowledge.ts` records them from the event) count a share of their combat value (`concealed`); the Gravedigger's area ability is root-only. A blessed card is worth `bless` more. The search does not model the Jester's future ability changes: it plays the current one.
 - Rule-specific evaluation: a ready Avenger strike is worth little (`strikeReady`), so the bot takes the +2 points instead of saving it; an own mine is worth less as it nears the end of its lifetime (`mineTurns`).
 
 **Next ideas.** Ability playbook (use cases of each ability as evaluation features and root plans, with puzzles); a cheaper (incremental) evaluation — it is now the main cost; information set search (ISMCTS) with determinization; weight tuning by self-play (`--tune`).

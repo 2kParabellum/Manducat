@@ -1,14 +1,15 @@
 // Engine: game creation and applying actions. Knows nothing about UI or network.
-import { ABILITIES } from './abilities';
+import { ABILITIES, JESTER_ABILITIES } from './abilities';
 import { BIT, CELLS } from './board';
 import { bury, enterCell } from './enter';
 import type { ApplyContext } from './enter';
 import { identityOf, piecePoints } from './pieces';
 import { mulberry32, shuffle } from './rng';
+import type { Rng } from './rng';
 import { DEFAULT_RULES } from './rules-config';
 import { REPEAT_WINDOW, listActions, repeatKey } from './rules';
 import type {
-  Action, CardIdentity, CharacterId, GameCore, GameEvent, GameResult, GameState, PerPlayer, Piece, Player, RulesConfig,
+  AbilityId, Action, CardIdentity, CharacterId, GameCore, GameEvent, GameResult, GameState, PerPlayer, Piece, Player, RulesConfig,
 } from './types';
 import { PLAYERS, opponent } from './types';
 
@@ -36,8 +37,15 @@ export function createGame(setup: GameSetup): GameState {
     while (deck.length < CELLS) deck.push(null);
     shuffle(deck, mulberry32(setup.seed));
   }
+  // The Jester starts with a random ability (its own random stream, independent of the layout)
+  let jester: Partial<PerPlayer<AbilityId>> | undefined;
+  const jrng = mulberry32((setup.seed ^ 0x5bd1e995) >>> 0);
+  for (const p of PLAYERS) {
+    if (setup.chars[p] === 'jester') (jester ??= {})[p] = jesterDraw(jrng, null);
+  }
   return {
     rules,
+    jester,
     board: deck.map(c => (c ? { faceUp: false, owner: c.owner, value: c.value } : null)),
     turn: 'blue',
     scores: { blue: 0, red: 0 },
@@ -143,8 +151,10 @@ export function applyRaw(g: GameCore, a: Action, ctx: ApplyContext = {}): GameEv
   if (g.cooldown[p] > 0) g.cooldown[p]--;
 
   // Poison, shield and stone on the opponent's pieces count down the opponent's turns;
-  // haste and curse on the player's own pieces count down their own turns (haste — not on the turn it was given)
+  // haste, curse and blessing on the player's own pieces count down their own turns
+  // (haste and blessing — not on the turn they were given)
   const justHasted = a.type === 'ability' && a.kind === 'haste';
+  const justBlessed = a.type === 'ability' && a.kind === 'bless' ? a.i : -1;
   for (let i = 0; i < b.length; i++) {
     const c = b[i];
     if (!c || !c.faceUp) continue;
@@ -153,11 +163,12 @@ export function applyRaw(g: GameCore, a: Action, ctx: ApplyContext = {}): GameEv
     const cc = b[i] as Piece;
     if (cc.owner === opp && (cc.poison || cc.shield)) {
       b[i] = { ...cc, poison: cc.poison ? cc.poison - 1 : 0, shield: cc.shield ? cc.shield - 1 : 0 };
-    } else if (cc.owner === p && ((cc.haste && !justHasted) || cc.curseTurns)) {
+    } else if (cc.owner === p && ((cc.haste && !justHasted) || cc.curseTurns || (cc.bless && i !== justBlessed))) {
       const curseTurns = cc.curseTurns ? cc.curseTurns - 1 : 0;
       b[i] = {
         ...cc, haste: cc.haste && !justHasted ? cc.haste - 1 : cc.haste,
         curseTurns, curse: curseTurns > 0 ? cc.curse : 0,
+        bless: cc.bless && i !== justBlessed ? cc.bless - 1 : cc.bless,
       };
     }
   }
@@ -200,10 +211,31 @@ function endByPoints(g: GameCore, p: Player, sp: number, so: number): void {
   g.result = { winner: sp > so ? p : opponent(p), reason: 'quiet', mover: p };
 }
 
+/** A random Jester ability other than `current`. */
+function jesterDraw(rng: Rng, current: AbilityId | null): AbilityId {
+  const pool = JESTER_ABILITIES.filter(k => k !== current);
+  return pool[Math.floor(rng() * pool.length)];
+}
+
+/**
+ * Start of a Jester's turn: while its ability is ready, it changes to another random one with
+ * rules.jesterChance (during the cooldown it stays). Deterministic: depends on the seed and the move number.
+ */
+function jesterTurnStart(state: GameState, ev: GameEvent[]): void {
+  const p = state.turn;
+  if (state.chars[p] !== 'jester' || state.cooldown[p] > 0) return;
+  const rng = mulberry32((state.seed ^ Math.imul(state.moveNumber + 1, 0x9e3779b1) ^ 0x3c6ef372) >>> 0);
+  if (rng() >= state.rules.jesterChance) return;
+  const kind = jesterDraw(rng, state.jester?.[p] ?? null);
+  state.jester = { ...state.jester, [p]: kind };
+  ev.push({ t: 'jester', p, kind });
+}
+
 /** Applies an action to the real game (check legality beforehand with isLegalAction). */
 export function applyAction(state: GameState, a: Action): GameEvent[] {
   const ev = applyRaw(state, a);
   state.moveNumber++;
+  if (!state.result) jesterTurnStart(state, ev);
   if (!state.result && listActions(state, state.turn).length === 0) {
     state.result = { winner: opponent(state.turn), reason: 'noMoves' };
   }
