@@ -28,9 +28,10 @@ export function makeBelief(view: PlayerView, k: Knowledge): SimState {
     if (c === null) return null;
     if (!c.faceUp) {
       const key = k.known.get(i);
-      if (key) { pool[key]--; return knownHidden(key); }
-      hidden++;
-      return HIDDEN;
+      let cell: Concealed;
+      if (key) { pool[key]--; cell = knownHidden(key); } else { hidden++; cell = HIDDEN; }
+      // Effects kept by a card the Gravedigger turned face down (public) keep counting down in simulations
+      return c.effects ? { ...cell, effects: c.effects } : cell;
     }
     if (!c.summoned) pool[keyOf(c.owner, c.value)]--;   // summoned cards are not part of the army
     return c;   // face-up cards are never mutated, so they can be shared

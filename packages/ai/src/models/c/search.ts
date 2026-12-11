@@ -115,10 +115,16 @@ const JESTER_CODE: Record<string, number> = Object.fromEntries(JESTER_ABILITIES.
 function cellCode(c: Cell): number {
   if (c === null) return 0;
   if (!c.faceUp) {
-    if (!c.known) return 1;
-    let k = KEY_CODE.get(c.known);
-    if (k === undefined) { k = 2 + KEY_CODE.size; KEY_CODE.set(c.known, k); }
-    return k;
+    let k = 1;
+    if (c.known) {
+      const kk = KEY_CODE.get(c.known);
+      if (kk === undefined) { k = 2 + KEY_CODE.size; KEY_CODE.set(c.known, k); } else k = kk;
+    }
+    const e = c.effects;
+    if (!e) return k;
+    // Effects kept by a concealed card (Gravedigger)
+    return k | (Math.min(e.curseTurns ?? 0, 7) << 6) | (Math.min(e.bless ?? 0, 7) << 9) | (Math.min(e.poison ?? 0, 7) << 12) |
+      (Math.min(e.shield ?? 0, 7) << 15) | (Math.min(e.haste ?? 0, 7) << 18);
   }
   return (1 << 22) | (c.owner === 'blue' ? 1 : 0) | (VALUE_CODE[c.value] << 1) | ((c.curse ?? 0) << 4) |
     (Math.min(c.curseTurns ?? 0, 7) << 5) | (Math.min(c.poison ?? 0, 7) << 8) | (Math.min(c.shield ?? 0, 7) << 11) |

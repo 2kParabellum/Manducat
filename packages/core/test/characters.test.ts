@@ -268,21 +268,48 @@ describe('Monk', () => {
 });
 
 describe('Gravedigger', () => {
-  it('turns face-up cards of a 2×2 area face down, effects are lost; stone and summoned cards stay', () => {
+  it('turns face-up cards of a 2×2 area face down; stone and summoned cards stay', () => {
     const g = game({
       0: P('blue', '5', { shield: 3 }), 1: P('red', '8', { curse: 1, curseTurns: 2 }),
       6: P('red', '3', { summoned: true }), 7: HIDDEN('red', '2'), 2: P('red', '1'),
     }, 'gravedigger');
     applyRaw(g, { type: 'ability', kind: 'conceal', i: 0 });
-    expect(g.board[0]).toMatchObject({ faceUp: false, owner: 'blue', value: '5' });
-    expect(g.board[1]).toMatchObject({ faceUp: false, owner: 'red', value: '8' });
-    expect((g.board[1] as { curse?: number }).curse).toBeUndefined();
+    expect(g.board[0]).toMatchObject({ faceUp: false, owner: 'blue', value: '5', effects: { owner: 'blue', shield: 3 } });
+    expect(g.board[1]).toMatchObject({ faceUp: false, owner: 'red', value: '8', effects: { owner: 'red', curse: 1 } });
     expect(g.board[6]).toMatchObject({ faceUp: true, summoned: true });
     expect(g.board[7]).toEqual(HIDDEN('red', '2'));
     expect(g.board[2]).toMatchObject({ faceUp: true });
     // A face-down card can't be attacked, but can be flipped back
     expect(attackTargets(g.board, 2)).toEqual([]);
     expect(listActions(g, 'red')).toContainEqual({ type: 'flip', i: 1 });
+  });
+
+  it('effects keep counting down face down and come back with what is left when flipped', () => {
+    const g = game({ 0: P('blue', '5', { shield: 5 }), 1: P('red', '8', { curse: 1, curseTurns: 5 }), 35: P('red', '1') }, 'gravedigger');
+    applyRaw(g, { type: 'ability', kind: 'conceal', i: 0 });   // blue's turn: red's curse doesn't tick
+    applyRaw(g, { type: 'move', from: 35, to: 29 });              // red's turn: blue's shield and red's curse tick
+    expect(g.board[0]).toMatchObject({ effects: { shield: 4 } });
+    expect(g.board[1]).toMatchObject({ effects: { curse: 1, curseTurns: 4 } });
+    applyRaw(g, { type: 'flip', i: 1 });                          // blue flips the red 8 back
+    expect(g.board[1]).toMatchObject({ faceUp: true, owner: 'red', value: '8', curse: 1, curseTurns: 4 });
+    expect(strength(g.board[1] as Piece)).toBe(7);
+  });
+
+  it('an effect that runs out face down is gone', () => {
+    const g = game({ 0: P('blue', '5', { shield: 1 }), 35: P('red', '1') }, 'gravedigger');
+    applyRaw(g, { type: 'ability', kind: 'conceal', i: 0 });
+    applyRaw(g, { type: 'move', from: 35, to: 29 });
+    expect(g.board[0]).toEqual({ faceUp: false, owner: 'blue', value: '5', known: 'blue5' });
+  });
+
+  it('players see the kept effects, not the card', () => {
+    const g = createGame({ chars: { blue: 'gravedigger', red: 'jack' }, seed: 3 });
+    g.board[0] = P('red', '5', { poison: 3 });
+    applyAction(g, { type: 'ability', kind: 'conceal', i: 0 });
+    // (the poison already counted blue's turn)
+    const seen = getPlayerView(g, 'red').board[0]!;
+    expect(seen).toMatchObject({ faceUp: false, effects: { owner: 'red', poison: 2 } });
+    expect('value' in seen || 'known' in seen).toBe(false);
   });
 
   it('only areas with a card it can turn face down are targets', () => {
@@ -320,13 +347,17 @@ describe('Jester', () => {
     expect(JESTER_ABILITIES).toHaveLength(12);
   });
 
-  it('a ready ability changes at the start of its turn about half the time, never to the same one', () => {
+  it('a ready ability changes after its own move about half the time, never to the same one', () => {
     let changes = 0, turns = 0;
     for (let seed = 1; seed <= 10; seed++) {
       const s = createGame({ chars: { blue: 'jack', red: 'jester' }, seed });
       for (let k = 0; k < 10 && !s.result; k++) {
+        // The opponent's move never changes it
         const before = currentAbility(s, 'red');
-        const ev = applyAction(s, listActions(s, 'blue').find(a => a.type === 'flip')!);
+        expect(applyAction(s, listActions(s, 'blue').find(a => a.type === 'flip')!).some(e => e.t === 'jester')).toBe(false);
+        expect(currentAbility(s, 'red')).toBe(before);
+        if (s.result) break;
+        const ev = applyAction(s, listActions(s, 'red').find(a => a.type === 'flip')!);
         turns++;
         const ch = ev.find(e => e.t === 'jester');
         if (ch) {
@@ -334,8 +365,6 @@ describe('Jester', () => {
           expect(ch).toMatchObject({ p: 'red', kind: currentAbility(s, 'red') });
           expect(currentAbility(s, 'red')).not.toBe(before);
         } else expect(currentAbility(s, 'red')).toBe(before);
-        if (s.result) break;
-        applyAction(s, listActions(s, 'red').find(a => a.type === 'flip')!);
       }
     }
     expect(changes / turns).toBeGreaterThan(0.3);
@@ -347,11 +376,12 @@ describe('Jester', () => {
     s.jester = { blue: 'strike' };
     const ev = applyAction(s, { type: 'ability', kind: 'strike', i: NO_TARGET });
     expect(ev).toContainEqual({ t: 'ability', p: 'blue', kind: 'strike', pts: 2 });
+    expect(ev.some(e => e.t === 'jester')).toBe(false);
     for (let k = 0; k < 12 && !s.result; k++) {
-      expect(applyAction(s, listActions(s, 'red').find(a => a.type === 'flip')!).some(e => e.t === 'jester')).toBe(false);
-      expect(currentAbility(s, 'blue')).toBe('strike');
+      applyAction(s, listActions(s, 'red').find(a => a.type === 'flip')!);
       if (s.result) break;
-      applyAction(s, listActions(s, 'blue').find(a => a.type === 'flip')!);
+      expect(applyAction(s, listActions(s, 'blue').find(a => a.type === 'flip')!).some(e => e.t === 'jester')).toBe(false);
+      expect(currentAbility(s, 'blue')).toBe('strike');
     }
   });
 

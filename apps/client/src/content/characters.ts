@@ -68,7 +68,7 @@ export const CHARACTER_INFO: Readonly<Record<CharacterId, CharacterInfo>> = {
   },
   jester: {
     name: 'Jester', icon: '🎭',
-    desc: r => `Gets a random ability of another character. While it is ready, at the start of each of your turns it changes to another random one with a ${Math.round(r.jesterChance * 100)}% chance. During the cooldown it stays.`,
+    desc: r => `Gets a random ability of another character. While it is ready, after each of your own turns it changes to another random one with a ${Math.round(r.jesterChance * 100)}% chance — so your opponent always sees what you will have next turn. During the cooldown it stays.`,
   },
   monk: {
     name: 'Monk', icon: '🙏', verb: 'Bless',
@@ -78,7 +78,7 @@ export const CHARACTER_INFO: Readonly<Record<CharacterId, CharacterInfo>> = {
   gravedigger: {
     name: 'Gravedigger', icon: '⚰️', verb: 'Bury',
     hint: 'Choose a 2×2 area: its face-up cards are turned face down',
-    desc: () => 'Turns all face-up cards in a 2×2 area face down — yours and the enemy\'s. They lose all effects. Stone and summoned cards stay face up. Face-down cards can\'t be attacked: remember what was there!',
+    desc: () => 'Turns all face-up cards in a 2×2 area face down — yours and the enemy\'s. Their effects stay and keep counting down; a flip brings the card back with what is left. Stone and summoned cards stay face up. Face-down cards can\'t be attacked: remember what was there!',
   },
 };
 

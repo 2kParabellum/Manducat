@@ -4,7 +4,7 @@ import { BIT, CELLS, NEIGHBORS, SIZE, idx, scoutArea } from './board';
 import { enterCell } from './enter';
 import type { ApplyContext } from './enter';
 import { POWER, identityOf, keyOf } from './pieces';
-import type { AbilityId, Cell, CharacterId, GameCore, GameEvent, Piece, Player } from './types';
+import type { AbilityId, Cell, CharacterId, GameCore, GameEvent, HiddenEffects, Piece, Player } from './types';
 import { opponent } from './types';
 
 export interface AbilityDef {
@@ -41,6 +41,18 @@ const openOf = (g: GameCore, owner: Player, extra: (c: Piece) => boolean): numbe
 /** Gravedigger: face-up cards that can be turned face down (not stone, not summoned) in the 2×2 area at i. */
 const concealable = (g: GameCore, i: number): number[] =>
   scoutArea(i).filter(j => { const c = g.board[j]; return !!c && c.faceUp && !c.stone && !c.summoned; });
+
+/** Timed effects of a card (kept when the Gravedigger turns it face down), or undefined if it has none. */
+export function effectsOf(c: Piece): HiddenEffects | undefined {
+  if (!c.curse && !c.bless && !c.poison && !c.shield && !c.haste) return undefined;
+  const e: { -readonly [K in keyof HiddenEffects]: HiddenEffects[K] } = { owner: c.owner };
+  if (c.curse) { e.curse = c.curse; e.curseTurns = c.curseTurns; }
+  if (c.bless) e.bless = c.bless;
+  if (c.poison) e.poison = c.poison;
+  if (c.shield) e.shield = c.shield;
+  if (c.haste) e.haste = c.haste;
+  return e;
+}
 
 const setPiece = (g: GameCore, i: number, patch: Partial<Piece>): Piece => {
   const c = g.board[i] as Piece;
@@ -117,13 +129,16 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDef>> = {
       return res;
     },
     apply(g, p, i, ev) {
-      // Face-up cards in the 2×2 area are turned face down and lose all effects. Everybody saw them,
-      // so the face-down card keeps its identity (`known` lets AI simulations flip it back exactly).
+      // Face-up cards in the 2×2 area are turned face down; their effects stay and keep counting down.
+      // Everybody saw them, so the face-down card keeps its identity (`known` lets AI simulations flip it back exactly).
       const concealed: { i: number; piece: Piece }[] = [];
       for (const j of concealable(g, i)) {
         const c = g.board[j] as Piece;
         concealed.push({ i: j, piece: c });
-        g.board[j] = { faceUp: false, owner: c.owner, value: c.value, known: keyOf(c.owner, c.value) };
+        const effects = effectsOf(c);
+        g.board[j] = effects
+          ? { faceUp: false, owner: c.owner, value: c.value, known: keyOf(c.owner, c.value), effects }
+          : { faceUp: false, owner: c.owner, value: c.value, known: keyOf(c.owner, c.value) };
       }
       ev.push({ t: 'ability', p, kind: 'conceal', i, concealed });
     },

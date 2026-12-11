@@ -295,6 +295,7 @@ body {
 .badge.bless { top: 3px; right: 4px; background: #d9a514; color: #fff; padding: 2px 4px; border-radius: 6px; font-weight: bold; }
 .card.blessed .val { color: #fff3b8; }
 .card.blessed .orig { text-decoration: none; }
+.card.back.kept { outline: 2px dashed rgba(255,255,255,.35); outline-offset: -4px; }
 .card.blessed { box-shadow: 0 0 0 2px #f2c94c inset; }
 .badge.poison { top: 3px; left: 4px; }
 .badge.shield { top: 3px; left: 4px; }

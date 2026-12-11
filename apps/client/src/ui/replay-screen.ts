@@ -187,7 +187,7 @@ export class ReplayScreen {
         let c: HTMLDivElement;
         if (card.faceUp) c = makeCardEl(card, s.rules);
         else if (card.value !== undefined) c = makePeekEl({ owner: card.owner ?? null, value: card.value });
-        else c = makeBackEl();
+        else c = makeBackEl(card.effects, s.rules);
         c.classList.add('not-mine');
         el.appendChild(c);
       } else if (mines[i]) {

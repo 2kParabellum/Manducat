@@ -9,7 +9,8 @@ import type { Rng } from './rng';
 import { DEFAULT_RULES } from './rules-config';
 import { REPEAT_WINDOW, listActions, repeatKey } from './rules';
 import type {
-  AbilityId, Action, CardIdentity, CharacterId, GameCore, GameEvent, GameResult, GameState, PerPlayer, Piece, Player, RulesConfig,
+  AbilityId, Action, CardIdentity, CharacterId, Concealed, GameCore, GameEvent, GameResult, GameState, HiddenEffects, PerPlayer, Piece,
+  Player, RulesConfig,
 } from './types';
 import { PLAYERS, opponent } from './types';
 
@@ -90,7 +91,9 @@ export function applyRaw(g: GameCore, a: Action, ctx: ApplyContext = {}): GameEv
         g.hand[card.owner!]++;
         ev.push({ t: 'flipM', p, i: a.i, owner: card.owner! });
       } else {
-        const piece: Piece = { faceUp: true, owner: card.owner!, value: card.value };
+        // A card the Gravedigger turned face down gets its effects back
+        const fx = (b[a.i] as Concealed).effects;
+        const piece: Piece = fx ? { ...fx, faceUp: true, owner: card.owner!, value: card.value } : { faceUp: true, owner: card.owner!, value: card.value };
         b[a.i] = piece;
         ev.push({ t: 'flip', p, i: a.i, piece });
       }
@@ -157,20 +160,18 @@ export function applyRaw(g: GameCore, a: Action, ctx: ApplyContext = {}): GameEv
   const justBlessed = a.type === 'ability' && a.kind === 'bless' ? a.i : -1;
   for (let i = 0; i < b.length; i++) {
     const c = b[i];
-    if (!c || !c.faceUp) continue;
-    // Stone counts the turns of the Gargoyle's opponent, whoever owns the card
-    if (c.stone && c.stoneBy !== p) b[i] = { ...c, stone: c.stone - 1 };
-    const cc = b[i] as Piece;
-    if (cc.owner === opp && (cc.poison || cc.shield)) {
-      b[i] = { ...cc, poison: cc.poison ? cc.poison - 1 : 0, shield: cc.shield ? cc.shield - 1 : 0 };
-    } else if (cc.owner === p && ((cc.haste && !justHasted) || cc.curseTurns || (cc.bless && i !== justBlessed))) {
-      const curseTurns = cc.curseTurns ? cc.curseTurns - 1 : 0;
-      b[i] = {
-        ...cc, haste: cc.haste && !justHasted ? cc.haste - 1 : cc.haste,
-        curseTurns, curse: curseTurns > 0 ? cc.curse : 0,
-        bless: cc.bless && i !== justBlessed ? cc.bless - 1 : cc.bless,
-      };
+    if (!c) continue;
+    if (!c.faceUp) {
+      // Effects of a card the Gravedigger turned face down keep counting down
+      if (c.effects) {
+        const fx = tickEffects(c.effects, p, false, false);
+        if (fx !== c.effects) b[i] = hasEffects(fx) ? { ...c, effects: fx } : withoutEffects(c);
+      }
+      continue;
     }
+    // Stone counts the turns of the Gargoyle's opponent, whoever owns the card
+    const cc = c.stone && c.stoneBy !== p ? { ...c, stone: c.stone - 1 } : c;
+    b[i] = tickEffects(cc, p, justHasted, i === justBlessed);
   }
 
   // Mines live the Miner's own turns (not counting the turn the mine was placed), then blow up on their empty cell
@@ -206,6 +207,33 @@ export function applyRaw(g: GameCore, a: Action, ctx: ApplyContext = {}): GameEv
   return ev;
 }
 
+/**
+ * One turn of player p for the timed effects of a card (face up, or face down with kept effects):
+ * poison and shield count the opponent's turns, haste, curse and blessing the owner's own turns
+ * (haste and blessing — not on the turn they were given). Returns the same object if nothing changed.
+ */
+function tickEffects<T extends HiddenEffects>(c: T, p: Player, justHasted: boolean, justBlessed: boolean): T {
+  if (c.owner !== p && (c.poison || c.shield)) {
+    return { ...c, poison: c.poison ? c.poison - 1 : 0, shield: c.shield ? c.shield - 1 : 0 };
+  }
+  if (c.owner === p && ((c.haste && !justHasted) || c.curseTurns || (c.bless && !justBlessed))) {
+    const curseTurns = c.curseTurns ? c.curseTurns - 1 : 0;
+    return {
+      ...c, haste: c.haste && !justHasted ? c.haste - 1 : c.haste,
+      curseTurns, curse: curseTurns > 0 ? c.curse : 0,
+      bless: c.bless && !justBlessed ? c.bless - 1 : c.bless,
+    };
+  }
+  return c;
+}
+
+const hasEffects = (e: HiddenEffects): boolean => !!(e.curse || e.bless || e.poison || e.shield || e.haste);
+
+function withoutEffects(c: Concealed): Concealed {
+  const { effects: _, ...rest } = c;
+  return rest;
+}
+
 /** End of the final countdown: more points wins; on a tie the player who made the last move loses. */
 function endByPoints(g: GameCore, p: Player, sp: number, so: number): void {
   g.result = { winner: sp > so ? p : opponent(p), reason: 'quiet', mover: p };
@@ -218,11 +246,11 @@ function jesterDraw(rng: Rng, current: AbilityId | null): AbilityId {
 }
 
 /**
- * Start of a Jester's turn: while its ability is ready, it changes to another random one with
- * rules.jesterChance (during the cooldown it stays). Deterministic: depends on the seed and the move number.
+ * End of a Jester's own turn: while its ability is ready, it changes to another random one with
+ * rules.jesterChance (during the cooldown it stays). So the opponent always sees which ability the
+ * Jester will have on its next turn. Deterministic: depends on the seed and the move number.
  */
-function jesterTurnStart(state: GameState, ev: GameEvent[]): void {
-  const p = state.turn;
+function jesterTurnEnd(state: GameState, p: Player, ev: GameEvent[]): void {
   if (state.chars[p] !== 'jester' || state.cooldown[p] > 0) return;
   const rng = mulberry32((state.seed ^ Math.imul(state.moveNumber + 1, 0x9e3779b1) ^ 0x3c6ef372) >>> 0);
   if (rng() >= state.rules.jesterChance) return;
@@ -233,9 +261,10 @@ function jesterTurnStart(state: GameState, ev: GameEvent[]): void {
 
 /** Applies an action to the real game (check legality beforehand with isLegalAction). */
 export function applyAction(state: GameState, a: Action): GameEvent[] {
+  const mover = state.turn;
   const ev = applyRaw(state, a);
   state.moveNumber++;
-  if (!state.result) jesterTurnStart(state, ev);
+  if (!state.result) jesterTurnEnd(state, mover, ev);
   if (!state.result && listActions(state, state.turn).length === 0) {
     state.result = { winner: opponent(state.turn), reason: 'noMoves' };
   }

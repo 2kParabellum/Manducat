@@ -9,7 +9,7 @@ import { CHARACTER_INFO, abilityInfo } from '../content/characters';
 import { NAMES, describeEvent, describeResult, plural } from '../content/describe';
 import type { GameSession, SessionUpdate } from '../session/types';
 import { $, askConfirm, showToast, sleep } from './dom';
-import { makeBackEl, makeCardEl, makePeekEl, pieceSig } from './cards';
+import { effectsSig, makeBackEl, makeCardEl, makePeekEl, pieceSig } from './cards';
 import { sameAction } from './guide';
 import type { Coach, Guide } from './guide';
 
@@ -403,7 +403,7 @@ export class GameScreen {
       const mineLeft = mineBits ? Math.max(v.mineTurns?.blue[i] ?? 0, v.mineTurns?.red[i] ?? 0) : 0;
       let base: string;
       if (van) base = 'v:' + keyOf(van.owner, van.value);
-      else if (card) base = card.faceUp ? pieceSig(card) : peekCard ? 'back:peek:' + keyOf(peekCard.owner, peekCard.value) : 'back';
+      else if (card) base = card.faceUp ? pieceSig(card) : peekCard ? 'back:peek:' + keyOf(peekCard.owner, peekCard.value) : 'back' + effectsSig(card.effects);
       else base = mineBits ? 'mine' + mineBits + ':' + mineLeft : '';
       const sig = base + (fx ? '|' + fx : '');
 
@@ -416,7 +416,7 @@ export class GameScreen {
           c.classList.add('vanish');
           el.appendChild(c);
         } else if (card) {
-          const c = !card.faceUp ? (peekCard ? makePeekEl(peekCard) : makeBackEl()) : makeCardEl(card, v.rules);
+          const c = !card.faceUp ? (peekCard ? makePeekEl(peekCard) : makeBackEl(card.effects, v.rules)) : makeCardEl(card, v.rules);
           if (prevBase.startsWith('back') && card.faceUp) c.classList.add('flip');
           else if (card.faceUp && card.value === 'M' && !prevBase.startsWith(card.owner + 'M') &&
             this.lastAction === 'place' && this.lastMove[0] === i) c.classList.add('pop');

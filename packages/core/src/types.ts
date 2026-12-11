@@ -47,6 +47,20 @@ export interface Piece {
 }
 
 /**
+ * Effects of a card the Gravedigger turned face down: they stay on it, keep counting down and come back
+ * when it is flipped. Public: everybody saw the card (owner is needed to count the turns).
+ */
+export interface HiddenEffects {
+  readonly owner: Player;
+  readonly curse?: number;
+  readonly curseTurns?: number;
+  readonly bless?: number;
+  readonly poison?: number;
+  readonly shield?: number;
+  readonly haste?: number;
+}
+
+/**
  * A face-down card. In the real game state (GameState) owner/value are filled in,
  * in a player's view (PlayerView) they are not: players don't know face-down cards.
  * known — a card whose identity is known: one the AI has peeked at, or one the Gravedigger
@@ -57,6 +71,8 @@ export interface Concealed {
   readonly owner?: Player | null;
   readonly value?: CardValue;
   readonly known?: CardKey;
+  /** Effects kept by a card the Gravedigger turned face down (shown in views too). */
+  readonly effects?: HiddenEffects;
 }
 
 export type Cell = Piece | Concealed | null;
@@ -105,7 +121,7 @@ export interface RulesConfig {
   strikePoints: number;
   /** Gargoyle: stone lasts this many turns of the Gargoyle's opponent. */
   stoneTurns: number;
-  /** Jester: chance that a ready ability changes at the start of the Jester's turn. */
+  /** Jester: chance that a ready ability changes after each of the Jester's own turns. */
   jesterChance: number;
   /** Miner: a mine lives this many of the Miner's own turns, then blows up by itself (on its empty cell). */
   mineTurns: number;

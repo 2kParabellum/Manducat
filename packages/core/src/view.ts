@@ -24,7 +24,8 @@ export function getPlayerView(state: GameState, viewer: Player | null, opts: Vie
   return {
     viewer,
     rules: state.rules,
-    board: state.board.map(c => (c && !c.faceUp ? CONCEALED : c)),
+    // Face-down cards have no identity in a view; effects kept by concealed cards are public
+    board: state.board.map(c => (c && !c.faceUp ? (c.effects ? { faceUp: false, effects: c.effects } : CONCEALED) : c)),
     turn: state.turn,
     scores: { ...state.scores },
     hand: { ...state.hand },
