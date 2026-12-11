@@ -6,7 +6,7 @@ export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
   return el as T;
 };
 
-export type ScreenId = 'menu' | 'setup' | 'rules' | 'game' | 'victory' | 'campaign' | 'level' | 'deck' | 'settings';
+export type ScreenId = 'menu' | 'setup' | 'rules' | 'game' | 'victory' | 'campaign' | 'level' | 'deck' | 'settings' | 'history' | 'replay';
 
 export function showScreen(id: ScreenId): void {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));

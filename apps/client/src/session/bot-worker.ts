@@ -17,7 +17,8 @@ self.onmessage = (e: MessageEvent<BotRequest>) => {
       break;
     case 'choose': {
       const action = bot!.chooseAction(m.view);
-      (self as unknown as Worker).postMessage({ type: 'action', id: m.id, action } satisfies BotReply);
+      const thought = bot!.lastThought?.() ?? null;
+      (self as unknown as Worker).postMessage({ type: 'action', id: m.id, action, thought } satisfies BotReply);
       break;
     }
   }

@@ -1,14 +1,15 @@
 // Game screen. Draws only the player view from the session and submits actions to it.
 // Session updates are played one by one: first the move's animations, then the next move.
 import {
-  ABILITIES, BIT, CELLS, NO_TARGET, PLAYERS, abilityTargets, currentAbility, attackTargets, bannedAction, emptyCells, keyOf, moveTargets, scoutArea, scoutCorner,
-  strength,
+  ABILITIES, BIT, CELLS, NO_TARGET, PLAYERS, abilityTargets, attackTargets, bannedAction, currentAbility, emptyCells, keyOf, moveTargets,
+  scoutArea, scoutCorner,
 } from '@manducat/core';
-import type { Action, CardIdentity, RulesConfig, GameEvent, GameResult, Piece, Player, PlayerView, ScoutCell } from '@manducat/core';
+import type { Action, CardIdentity, GameEvent, GameResult, Piece, Player, PlayerView, ScoutCell } from '@manducat/core';
 import { CHARACTER_INFO, abilityInfo } from '../content/characters';
 import { NAMES, describeEvent, describeResult, plural } from '../content/describe';
 import type { GameSession, SessionUpdate } from '../session/types';
 import { $, askConfirm, showToast, sleep } from './dom';
+import { makeBackEl, makeCardEl, makePeekEl, pieceSig } from './cards';
 import { sameAction } from './guide';
 import type { Coach, Guide } from './guide';
 
@@ -557,81 +558,4 @@ function guideTargets(a: Action, sel: Selection | null): number[] {
     case 'place': return sel?.type === 'hand' ? [a.i] : [];
     case 'ability': return [a.i];
   }
-}
-
-// ---------- card elements ----------
-
-function pieceSig(c: Piece): string {
-  return c.owner + c.value + 'c' + (c.curse ?? 0) + 'p' + (c.poison ?? 0) + 's' + (c.shield ?? 0) + 'k' + (c.curseTurns ?? 0) +
-    'h' + (c.haste ?? 0) + 'x' + (c.stone ?? 0) + 'b' + (c.bless ?? 0) + (c.summoned ? 'z' : '');
-}
-
-function makeBackEl(): HTMLDivElement {
-  const el = document.createElement('div');
-  el.className = 'card back';
-  return el;
-}
-
-function makeBar(kind: string, n: number, total: number): HTMLDivElement {
-  const bar = document.createElement('div');
-  bar.className = 'bar ' + kind;
-  for (let k = 0; k < total; k++) {
-    const seg = document.createElement('i');
-    if (k < n) seg.className = 'on';
-    bar.appendChild(seg);
-  }
-  return bar;
-}
-
-function makeCardEl(card: Piece, rules: RulesConfig, gold = false): HTMLDivElement {
-  const effectTurns = rules.effectTurns;
-  const el = document.createElement('div');
-  el.className = 'card ' + (gold ? 'gold' : card.owner);
-  if (card.value === 'M') el.classList.add('mcard');
-  const val = document.createElement('span');
-  val.className = 'val';
-  val.textContent = gold ? 'G' : card.curse || card.bless ? String(strength(card)) : card.value;
-  el.appendChild(val);
-  if (card.curse) {
-    el.classList.add('cursed');
-    el.insertAdjacentHTML('beforeend', `<span class="orig">${card.value}</span><span class="badge curse">−${card.curse}</span>`);
-    if (card.curseTurns) el.appendChild(makeBar('curse', card.curseTurns, effectTurns));
-  }
-  if (card.bless) {
-    el.classList.add('blessed');
-    el.insertAdjacentHTML('beforeend', `<span class="orig">${card.value}</span><span class="badge bless">+3</span>`);
-    el.appendChild(makeBar('bless', card.bless, effectTurns));
-  }
-  if (card.poison) {
-    el.classList.add('poisoned');
-    el.insertAdjacentHTML('beforeend', '<span class="badge poison">☠️</span>');
-    el.appendChild(makeBar('poison', card.poison, effectTurns));
-  }
-  if (card.shield) {
-    el.classList.add('shielded');
-    el.insertAdjacentHTML('beforeend', '<span class="badge shield">🛡️</span>');
-    el.appendChild(makeBar('shield', card.shield, effectTurns));
-  }
-  if (card.haste) {
-    el.classList.add('hasted');
-    el.insertAdjacentHTML('beforeend', '<span class="badge haste">💨</span>');
-    el.appendChild(makeBar('haste', card.haste, effectTurns));
-  }
-  if (card.stone) {
-    el.classList.add('stoned');
-    el.insertAdjacentHTML('beforeend', '<span class="badge stone">🗿</span>');
-    el.appendChild(makeBar('stone', card.stone, rules.stoneTurns));
-  }
-  if (card.summoned) el.insertAdjacentHTML('beforeend', '<span class="badge summoned" title="Summoned">💀</span>');
-  return el;
-}
-
-function makePeekEl(card: CardIdentity): HTMLDivElement {
-  const el = document.createElement('div');
-  el.className = 'card back peek ' + (card.value === 'G' ? 'gold-peek' : card.owner + '-peek');
-  const val = document.createElement('span');
-  val.className = 'val';
-  val.textContent = card.value;
-  el.appendChild(val);
-  return el;
 }

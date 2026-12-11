@@ -11,9 +11,12 @@ import type { GameEnd, MatchConfig } from './flow/match';
 import { tutorialScenario } from './flow/tutorial';
 import { loadProfile, resetCampaign, saveProfile, unlockAll } from './meta/profile';
 import { loadSettings, saveSettings } from './meta/settings';
+import { loadGithub, saveGithub } from './meta/github';
 import type { CharChoice, Settings } from './meta/settings';
 import { CampaignScreen } from './ui/campaign-screen';
 import { DeckScreen } from './ui/deck-screen';
+import { HistoryScreen } from './ui/history-screen';
+import { ReplayScreen } from './ui/replay-screen';
 import { $, askConfirm, initDialogs, showScreen, showToast } from './ui/dom';
 import { fillRules, initSetupScreen, isSeries, openSetup } from './ui/setup';
 import type { GameMode } from './ui/setup';
@@ -27,6 +30,8 @@ type Context = { kind: 'quick' } | { kind: 'tutorial' } | { kind: 'campaign'; le
 let context: Context = { kind: 'quick' };
 
 const deckScreen = new DeckScreen(profile);
+const replayScreen = new ReplayScreen();
+const historyScreen = new HistoryScreen(replayScreen);
 const campaign = new CampaignScreen(profile, {
   play: level => startLevel(level),
   tutorial: () => startTutorial(),
@@ -160,6 +165,7 @@ function showResult(e: GameEnd): void {
     buttons.push({ label: 'Play again', primary: true, onClick: startQuick });
     buttons.push({ label: 'Menu', onClick: toMenu });
   }
+  buttons.push({ label: 'Watch replay', onClick: () => watchReplay(e) });
   const box = $('victory-buttons');
   box.innerHTML = '';
   for (const b of buttons) {
@@ -170,6 +176,16 @@ function showResult(e: GameEnd): void {
     box.appendChild(el);
   }
   showScreen('victory');
+}
+
+/** Replays the game that just ended; "back" returns to the result screen. */
+function watchReplay(e: GameEnd): void {
+  try {
+    replayScreen.open(e.record, () => showScreen('victory'));
+    showScreen('replay');
+  } catch (err) {
+    showToast(`Can not replay: ${(err as Error).message}`);
+  }
 }
 
 // ---------- navigation ----------
@@ -190,7 +206,34 @@ function openSettings(): void {
   $('settings-progress').textContent =
     `${done} / ${levels.length} levels completed · ${profile.unlocked.length} / ${CHARACTER_IDS.length} characters unlocked`;
   syncModelPicker();
+  syncGithubForm();
   showScreen('settings');
+}
+
+/** GitHub settings: fields are saved as they change. */
+function initGithubForm(): void {
+  const text = { repo: 'gh-repo', branch: 'gh-branch', folder: 'gh-folder', token: 'gh-token' } as const;
+  for (const [key, id] of Object.entries(text) as [keyof typeof text, string][]) {
+    $<HTMLInputElement>(id).addEventListener('input', e => {
+      const gh = loadGithub();
+      gh[key] = (e.target as HTMLInputElement).value.trim();
+      saveGithub(gh);
+    });
+  }
+  $<HTMLInputElement>('gh-auto').addEventListener('change', e => {
+    const gh = loadGithub();
+    gh.auto = (e.target as HTMLInputElement).checked;
+    saveGithub(gh);
+  });
+}
+
+function syncGithubForm(): void {
+  const gh = loadGithub();
+  $<HTMLInputElement>('gh-repo').value = gh.repo;
+  $<HTMLInputElement>('gh-branch').value = gh.branch;
+  $<HTMLInputElement>('gh-folder').value = gh.folder;
+  $<HTMLInputElement>('gh-token').value = gh.token;
+  $<HTMLInputElement>('gh-auto').checked = gh.auto;
 }
 
 /** AI model picker: "Stable" (the campaign's model) or a specific model, for quick games. */
@@ -225,6 +268,7 @@ function init(): void {
   fillRules();
   initSetupScreen(settings, profile, () => saveSettings(settings));
   initModelPicker();
+  initGithubForm();
 
   $('btn-campaign').onclick = openCampaign;
   $('btn-campaign-back').onclick = () => showScreen('menu');
@@ -233,6 +277,7 @@ function init(): void {
   $('btn-deck').onclick = () => deckScreen.open(() => showScreen('menu'));
   $('btn-setup-deck').onclick = () => deckScreen.open(() => openQuickSetup(setupMode));
   $('btn-rules').onclick = () => showScreen('rules');
+  $('btn-history').onclick = () => historyScreen.open(() => showScreen('menu'));
   $('btn-rules-back').onclick = () => showScreen('menu');
   $('btn-settings').onclick = openSettings;
   $('btn-settings-back').onclick = () => showScreen('menu');

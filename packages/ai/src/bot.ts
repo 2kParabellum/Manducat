@@ -1,7 +1,7 @@
 // Bot: remembers what it has seen and picks a move from its player view.
 // The same bot works in the browser and (in the future) on a server.
 // Several AI models live side by side (see models/index.ts); the difficulty is a separate knob of each model.
-import type { Action, GameEvent, Player, PlayerView } from '@manducat/core';
+import type { Action, GameEvent, MoveThought, Player, PlayerView } from '@manducat/core';
 import { MODELS, STABLE_MODEL } from './models';
 import type { ModelId } from './models';
 
@@ -15,6 +15,8 @@ export interface Bot {
   observe(view: PlayerView, events: readonly GameEvent[]): void;
   /** Choose an action (call when it is the bot's turn). */
   chooseAction(view: PlayerView): Action;
+  /** What the bot thought about its last chosen move (search statistics, best alternatives); models may not report it. */
+  lastThought?(): MoveThought | null;
 }
 
 export interface BotOptions {
