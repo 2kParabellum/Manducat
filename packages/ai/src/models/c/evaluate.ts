@@ -33,7 +33,7 @@ export const W = {
   bless: 0.8,         // blessed card (+3 strength for a few turns)
   concealed: 0.6,     // a face-down card whose identity is known (scouted or concealed): share of its combat value
   countdown: 10,      // final countdown: how much being ahead on points is worth at its very end
-  safeEscape: 0,      // 1: a threatened piece gets away only to a cell no other enemy piece hits (0: any empty cell)
+  safeEscape: 1,      // 1: a threatened piece gets away only to a cell no other enemy piece hits (0: any empty cell)
 };
 
 export const WIN_VALUE = 1e6;

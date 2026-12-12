@@ -18,6 +18,9 @@ Goal: a smart Hard AI that is interesting to play against. Models are versioned 
    (the differences come from the classes; without them 34/35).
    Fix after a real game (an M placed where a red 8 took it for free): M in hand is worth more than an M on the
    board (handM 2.5 → 3.5) and a refuted root move never ties the best. C vs B after it: **27:13**.
+   Fix after a second game (an M given away: 5×M, 8×5 and the 8 is trapped by a 1 stepping up): quiet threats at the
+   first quiescence ply and safe-escape in the evaluation. C vs B on the same seeds: 28:12 without, 26:14 with
+   (within noise; the blunder is gone, the search is ~40% slower). ⏳ More games on new seeds to confirm.
 6. ☐ Ability playbook: for every ability its real use cases as evaluation features / root plans + puzzles
    (e.g. Defender: shield an 8 and flip the cards around it; Witch: curse to turn a threat around; Miner: mine the escape cell).
 7. ☐ Model C: information set search (ISMCTS) with determinization, compare with B.

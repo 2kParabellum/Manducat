@@ -108,6 +108,25 @@ const PUZZLES: Puzzle[] = [
     }, null),
     avoid: a => a.type === 'place',
   },
+  {
+    name: 'does not give the M away: a recapture that walks the 8 into a trap is no gain',
+    // From a real game (colors swapped, blue is the AI): an M at B2 hits the red 5, but after 5×M and 8×5
+    // the blue 8 at B2 is lost — the red 1 steps to C2 and every flight cell is covered by a red 8
+    view: position({
+      0: P('blue', '8'), 1: H, 2: P('red', '1'), 4: H, 5: P('red', '2'),
+      6: H, 8: P('red', '5'), 9: H, 11: P('blue', '5'),
+      12: P('red', '8'), 14: P('red', '8'), 15: P('red', '1'),
+      18: H, 19: P('blue', '8'), 20: H, 21: H, 22: H, 23: H,
+      24: H, 26: H, 27: P('blue', '1'), 28: H, 29: P('blue', '1'),
+      30: H, 31: H, 32: P('blue', '3'), 33: H, 34: H, 35: H,
+    }, {
+      scores: { blue: 12, red: 6 }, hand: { blue: 1, red: 0 }, cooldown: { blue: 5, red: 0 },
+      chars: { blue: 'necromancer', red: 'avenger' }, moveNumber: 30,
+      graveyard: [{ owner: null, value: 'G' }, { owner: null, value: 'G' }, { owner: null, value: 'G' },
+        { owner: null, value: 'G' }, { owner: 'red', value: '3' }, { owner: 'red', value: '3' }],
+    }, null),
+    avoid: a => a.type === 'place' && a.i === 7,
+  },
 ];
 
 function solve(model: ModelId, p: Puzzle): Action {

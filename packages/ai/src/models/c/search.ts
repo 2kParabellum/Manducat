@@ -66,7 +66,7 @@ export const SEARCH = {
    * a cheaper piece hit a more valuable one (a 1 stepping next to an 8). The reply is searched with captures,
    * so a piece that has walked into a trap is seen even when the trap closes past the horizon.
    */
-  qThreats: 0,
+  qThreats: 1,
   /** At most this many threat moves per quiescence node (the most valuable targets first). */
   qThreatMax: 4,
 };
