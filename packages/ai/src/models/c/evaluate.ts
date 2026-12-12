@@ -33,6 +33,7 @@ export const W = {
   bless: 0.8,         // blessed card (+3 strength for a few turns)
   concealed: 0.6,     // a face-down card whose identity is known (scouted or concealed): share of its combat value
   countdown: 10,      // final countdown: how much being ahead on points is worth at its very end
+  safeEscape: 0,      // 1: a threatened piece gets away only to a cell no other enemy piece hits (0: any empty cell)
 };
 
 export const WIN_VALUE = 1e6;
@@ -50,6 +51,34 @@ const open = new Int32Array(36);         // face-up cells
 function hasEmptyNeighbor(b: SimState['board'], i: number): boolean {
   const n = NEIGHBORS[i];
   for (let k = 0; k < n.length; k++) if (b[n[k]] === null) return true;
+  return false;
+}
+
+/** Does an enemy piece hit T if T stands on cell e? (T came from cell t, which is empty then.) */
+function covered(b: SimState['board'], e: number, t: number, T: Piece, enemy: Player): boolean {
+  const rays = RAYS[e];
+  for (let d = 0; d < 4; d++) {
+    const ray = rays[d];
+    for (let k = 0; k < ray.length; k++) {
+      const j = ray[k];
+      const X = b[j];
+      if (X === null || j === t) continue;
+      if (X.faceUp && X.owner === enemy && !X.stone && canBeat(X, T)) return true;
+      break;
+    }
+  }
+  return false;
+}
+
+/**
+ * Can T at t, attacked by the piece at c, get away: step to an empty neighbor no other enemy piece hits,
+ * or capture the attacker without being taken back? (An 8 between two enemy 8s has nowhere to go.)
+ */
+function canGetAway(b: SimState['board'], t: number, T: Piece, c: number, C: Piece): boolean {
+  const enemy = C.owner!;
+  if (canBeat(T, C) && !covered(b, c, t, T, enemy)) return true;
+  const n = NEIGHBORS[t];
+  for (let q = 0; q < n.length; q++) if (b[n[q]] === null && !covered(b, n[q], t, T, enemy)) return true;
   return false;
 }
 
@@ -113,7 +142,7 @@ export function evaluate(s: SimState, me: Player): number {
         continue;
       }
       // The side not to move threatens T: can T get away (step aside or hit the attacker back)?
-      const trapped = !hasEmptyNeighbor(b, t) && !canBeat(T, c);
+      const trapped = W.safeEscape ? !canGetAway(b, t, T, i, c) : !hasEmptyNeighbor(b, t) && !canBeat(T, c);
       if (T.shield) g = full * (trapped ? W.shieldTrapped : W.shieldFree);
       else if (T.poison) g = full - piecePoints(c, R) - W.power[c.value];
       else g = full;

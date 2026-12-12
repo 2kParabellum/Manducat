@@ -11,7 +11,7 @@
 //  - allocation-free hot paths (integer move codes, inline ray scans).
 // Everything else is as in model B: quiescence plays out captures to depth 6, inner flips cost two plies,
 // only "contact" flips plus two quiet representatives are searched inside the tree.
-import { JESTER_ABILITIES, POWER, RAYS, canBeat, listActions, opponent, piecePoints, scoutArea } from '@manducat/core';
+import { JESTER_ABILITIES, NEIGHBORS, POWER, RAYS, canBeat, listActions, opponent, piecePoints, scoutArea } from '@manducat/core';
 import type { AbilityId, Action, Cell, Piece, Player } from '@manducat/core';
 import { simApply } from '../../belief';
 import type { SimState } from '../../belief';
@@ -61,6 +61,14 @@ export const SEARCH = {
   flipPlies: 99,
   /** Class corrections by a full static evaluation of every card (1) or by the card value formula (0). */
   exactCorr: 0,
+  /**
+   * Quiescence plies (from its start) where the side to move may also make a quiet threat: a step that lets
+   * a cheaper piece hit a more valuable one (a 1 stepping next to an 8). The reply is searched with captures,
+   * so a piece that has walked into a trap is seen even when the trap closes past the horizon.
+   */
+  qThreats: 0,
+  /** At most this many threat moves per quiescence node (the most valuable targets first). */
+  qThreatMax: 4,
 };
 const MAX_PLY = 64;
 
@@ -587,14 +595,44 @@ function quiesce(s: SimState, alpha: number, beta: number, qd: number, ply: numb
       }
     }
   }
+  const nCaps = ix.length;
+  // Quiet threats (only in the first quiescence plies): after the captures, in the same lists
+  if (qd < SEARCH.qThreats) {
+    for (let i = 0; i < b.length; i++) {
+      const c = b[i];
+      if (!c || !c.faceUp || c.owner !== p || c.stone) continue;
+      const pc = piecePoints(c, R);
+      const nb = NEIGHBORS[i];
+      for (let q = 0; q < nb.length; q++) {
+        const e = nb[q];
+        if (b[e] !== null || (p === me && s.risk[e] > 0)) continue;
+        const rays = RAYS[e];
+        let gain = 0;
+        for (let d = 0; d < 4; d++) {
+          const ray = rays[d];
+          for (let k = 0; k < ray.length; k++) {
+            const j = ray[k];
+            const T = b[j];
+            if (T === null || j === i) continue;
+            if (T.faceUp && T.owner !== p && !T.stone && !T.shield && !T.poison && canBeat(c, T) &&
+                piecePoints(T, R) > pc && !hits(b, i, j)) gain = Math.max(gain, piecePoints(T, R));
+            break;
+          }
+        }
+        if (gain > 0) { from.push(i); to.push(e); ord.push(-1000 + gain); ix.push(ix.length); }
+      }
+    }
+  }
   if (ix.length === 0) return stand;
-  stats.qCaps += ix.length;
+  stats.qCaps += nCaps;
   ix.sort((x, y) => ord[y] - ord[x]);
 
-  let best = stand;
+  let best = stand, threats = 0;
   for (let q = 0; q < ix.length; q++) {
     const k = ix[q];
-    const v = quiesce(simApply(s, { type: 'attack', from: from[k], to: to[k] }), alpha, beta, qd + 1, ply + 1);
+    const quiet = k >= nCaps;
+    if (quiet && ++threats > SEARCH.qThreatMax) break;
+    const v = quiesce(simApply(s, { type: quiet ? 'move' : 'attack', from: from[k], to: to[k] }), alpha, beta, qd + 1, ply + 1);
     if (maximize) {
       if (v > best) best = v;
       if (best > alpha) alpha = best;
@@ -605,6 +643,19 @@ function quiesce(s: SimState, alpha: number, beta: number, qd: number, ply: numb
     if (alpha >= beta) break;
   }
   return best;
+}
+
+/** Does the piece at i already hit cell j along a free line? */
+function hits(b: readonly Cell[], i: number, j: number): boolean {
+  const rays = RAYS[i];
+  for (let d = 0; d < 4; d++) {
+    const ray = rays[d];
+    for (let k = 0; k < ray.length; k++) {
+      if (ray[k] === j) return true;
+      if (b[ray[k]] !== null) break;
+    }
+  }
+  return false;
 }
 
 /** Scout value: how much is unknown in the 2×2 area. */
