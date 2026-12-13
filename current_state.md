@@ -1,5 +1,15 @@
 # Current State
 
+## Art direction (in progress)
+
+See [ART_DIRECTION.md](ART_DIRECTION.md). Mockup: `design/mockup.html`, art: `design/art.js`.
+
+1. ✅ Lore, style, palette (Apollo), card anatomy, effects language, mobile battle screen layout.
+2. ✅ Card art v0.1: 1 Frog, 2 Mask, 3 Priestess, 5 Jaguar, 8 Eagle, M Skull, G Sun, back = Serpent scale; red and blue.
+3. ⏳ Feedback from the user on the cards and the battle screen.
+4. ☐ Art into the client: portrait 3:4 cards, bigger board, number plaque, effect overlays.
+5. ☐ Character portraits, menus and other screens in the same style.
+
 ## AI improvement plan (in progress)
 
 Goal: a smart Hard AI that is interesting to play against. Models are versioned (see ARCHITECTURE.md → AI models).

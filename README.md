@@ -28,4 +28,4 @@ After code changes rebuild it with `npm run pages` and commit `index.html`.
 
 Every game is saved on the device with an id (Menu → Game history): replay it move by move, see what the AI thought about each of its moves (search depth, value, best alternatives), export it as JSON. With a GitHub token (Settings → GitHub) finished games are uploaded to `games/<id>.json` in the repository.
 
-Project structure and plans: [ARCHITECTURE.md](ARCHITECTURE.md).
+Project structure and plans: [ARCHITECTURE.md](ARCHITECTURE.md). Visual style, lore and card art: [ART_DIRECTION.md](ART_DIRECTION.md).

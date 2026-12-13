@@ -47,6 +47,7 @@ apps/
                      history.ts (game records in localStorage), github.ts (game records in a GitHub repo)
     src/flow/archive.ts  saves every played game, uploads finished ones to GitHub when enabled
     src/ui/history-screen.ts, replay-screen.ts  game history list and the replay viewer
+design/             art direction work (not part of the build): art.js (card SVG art), mockup.html, screens/
 tools/
   sim.ts            bot tournament for balancing
   replay.ts         a game record in the terminal; re-asks the AI at any position (--at N --think)
