@@ -13,8 +13,11 @@ See [ART_DIRECTION.md](ART_DIRECTION.md). Mockup: `design/mockup.html`, art: `de
 5. ✅ v0.3 art in the client (`apps/client/src/ui/art.ts`, a port of `design/art.js`): 3:4 portrait cards with the
    number plaque, effect overlays/badges/timers, the new game screen (the Serpent on a lintel on top with its
    3 moods, both players in a header, the board sized to fit the screen without scrolling).
-6. ⏳ Feedback after playing the new board.
-7. ☐ Character portraits, menus and other screens (setup, campaign, replay) in the same style.
+6. ✅ Header v2 after playing: no caption/turn strips (the Serpent's pill speaks only for hints and moods);
+   panels show "You" / "AI · Hard" (Blue/Red in hot-seat) as a tab, series pips, a big score, the M in hand and a
+   big ability button (gold and pulsing when it can be tapped, "in N" on cooldown, "cancel" while choosing).
+7. ⏳ Feedback on header v2.
+8. ☐ Character portraits, menus and other screens (setup, campaign, replay) in the same style.
 
 ## AI improvement plan (in progress)
 

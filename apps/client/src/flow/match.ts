@@ -1,13 +1,15 @@
 // A match: one game or a best-of-N series against the AI (or hot-seat).
 // Creates a LocalSession + GameScreen per game and keeps the series score.
-import { createSeries, newGameId, opponent, recordGame, seriesChars, seriesWinner } from '@manducat/core';
+import { createSeries, newGameId, opponent, recordGame, seriesChars, seriesWinner, winsNeeded } from '@manducat/core';
 import type { Action, CardIdentity, CharacterId, GameRecord, Player, SeriesState, Side } from '@manducat/core';
 import type { Difficulty, ModelId } from '@manducat/ai';
 import { LocalSession } from '../session/local';
 import { GameScreen } from '../ui/game-screen';
-import type { GameOverInfo } from '../ui/game-screen';
+import type { GameOverInfo, PanelLabel } from '../ui/game-screen';
+import { NAMES } from '../content/describe';
+import { DIFFICULTY_NAME } from '../content/campaign';
 import type { Guide } from '../ui/guide';
-import { $, showScreen } from '../ui/dom';
+import { showScreen } from '../ui/dom';
 import { archiveGame } from './archive';
 
 /** A scripted game (the tutorial): fixed layout, the bot's first moves and a coach. Single games only. */
@@ -86,17 +88,21 @@ export class Match {
         layout: sc?.layout, botScript: sc?.botScript, botDelayMs: sc ? SCENARIO_BOT_DELAY_MS : undefined, ...meta,
       })
       : new LocalSession({ mode: 'hotseat', chars: byColor, layout: sc?.layout, ...meta });
-    this.screen = new GameScreen(this.session, info => this.finish(info, gameNo), sc?.guide());
-    $('series-bar').textContent = this.caption(gameNo);
+    this.screen = new GameScreen(this.session, info => this.finish(info, gameNo), sc?.guide(), this.labels());
     showScreen('game');
     this.session.start();
   }
 
-  private caption(gameNo: number): string {
-    const { bestOf, title } = this.config;
-    if (bestOf === 1) return title;
-    const w = this.series.wins;
-    return `${title} · Game ${gameNo} · Bo${bestOf} · ${this.sideName('a')} ${w.a}–${w.b} ${this.sideName('b')}`;
+  /** The panel labels: "You" and "AI · Hard" (or Blue/Red in hot-seat), with the series wins as pips. */
+  private labels(): Record<Player, PanelLabel> {
+    const { mode, bestOf, difficulty } = this.config;
+    const need = bestOf > 1 ? winsNeeded(bestOf) : 0;
+    const label = (side: Side, color: Player): PanelLabel => ({
+      name: mode === 'ai' ? (side === 'a' ? 'You' : `AI · ${DIFFICULTY_NAME[difficulty]}`) : NAMES[color],
+      wins: need ? [this.series.wins[side], need] : undefined,
+    });
+    const colorB = opponent(this.colorA);
+    return { [this.colorA]: label('a', this.colorA), [colorB]: label('b', colorB) } as Record<Player, PanelLabel>;
   }
 
   private finish(info: GameOverInfo, gameNo: number): void {

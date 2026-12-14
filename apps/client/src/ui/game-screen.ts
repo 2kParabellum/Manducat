@@ -30,6 +30,12 @@ export interface GameOverInfo {
   result: GameResult;
 }
 
+/** A player's label in the header: "You", "AI · Hard", "Blue"; series wins as [won, needed]. */
+export interface PanelLabel {
+  name: string;
+  wins?: [number, number];
+}
+
 export class GameScreen {
   private view: PlayerView | null = null;
   private queue: SessionUpdate[] = [];
@@ -54,6 +60,7 @@ export class GameScreen {
     private readonly session: GameSession,
     private readonly onGameOver: (info: GameOverInfo) => void,
     private readonly guide?: Guide,
+    private readonly labels?: Record<Player, PanelLabel>,
   ) {
     installArtDefs();
     this.buildBoard();
@@ -459,10 +466,6 @@ export class GameScreen {
     for (const pl of PLAYERS) this.renderPanel(pl, v, sel, guideHand && pl === p);
     this.renderCoach(coach);
 
-    const ti = $('turn-indicator');
-    ti.className = 'turn-indicator ' + p + (this.thinking ? ' thinking' : '');
-    ti.textContent = v.result ? 'Game over' : this.session.info.mode === 'ai' ? (this.isLocal(p) ? 'Your turn' : 'AI\'s turn') : `${NAMES[p]} to move`;
-
     this.renderSerpent(v);
 
     let hint = '';
@@ -471,6 +474,7 @@ export class GameScreen {
     else if (sel?.type === 'hand') hint = 'Choose an empty cell for M · Esc to cancel';
     else if (banned >= 0) hint = 'Rule of Three Repeats: the red cell is blocked this turn';
     $('hint-line').textContent = hint;
+    $('say').classList.toggle('hidden', !hint && !$('mood-line').textContent);
 
     this.renderLog();
     this.layout();
@@ -481,7 +485,7 @@ export class GameScreen {
     const lay = document.getElementById('g-layout');
     if (!lay || this.disposed || !lay.clientHeight) return;
     const coach = $('coach');
-    const used = $('players').offsetHeight + $('status-line').offsetHeight +
+    const used = $('players').offsetHeight +
       (coach.classList.contains('hidden') ? 0 : coach.offsetHeight + 6) + Math.max(SERPENT_MIN, Math.min(130, (lay.clientHeight - 600) * 0.4)) + BOARD_CHROME_V;
     const byHeight = (lay.clientHeight - used - 15) / 6 * 0.75;
     const byWidth = (lay.clientWidth - BOARD_CHROME_H - 15) / 6;
@@ -535,13 +539,13 @@ export class GameScreen {
     panel.classList.toggle('active', pl === p && !v.result);
     panel.classList.toggle('right', pl !== left);
     $(`score-${pl}`).textContent = String(v.scores[pl]);
-    $(`bar-${pl}`).style.width = Math.min(100, v.scores[pl] / v.rules.winScore * 100) + '%';
-    $(`tag-${pl}`).textContent = this.name(pl) + (pl === p && !v.result ? ' · to move' : '');
+    const label = this.labels?.[pl] ?? { name: this.name(pl) };
+    const thinking = this.thinking === pl && !v.result;
+    const pips = label.wins ? `<span class="pips">${'●'.repeat(label.wins[0])}${'○'.repeat(Math.max(0, label.wins[1] - label.wins[0]))}</span>` : '';
+    const nameHtml = `<span>${label.name}</span>${pips}${thinking ? '<span class="dots"></span>' : ''}`;
+    const nameEl = $(`name-${pl}`);
+    if (nameEl.innerHTML !== nameHtml) nameEl.innerHTML = nameHtml;
     const ch = CHARACTER_INFO[v.chars[pl]];
-    $(`char-${pl}`).textContent = ch.name;
-    const portrait = $(`portrait-${pl}`);
-    if (portrait.textContent !== ch.icon) portrait.textContent = ch.icon;
-    portrait.title = ch.name;
 
     const handEl = $(`hand-${pl}`);
     handEl.innerHTML = '';
@@ -561,20 +565,26 @@ export class GameScreen {
 
     const btn = $<HTMLButtonElement>(`ability-${pl}`);
     const kind = currentAbility(v, pl);
+    let html: string;
     if (!kind) {
       btn.className = 'ability-btn none';
       btn.disabled = true;
-      btn.innerHTML = '';
-      btn.title = 'No ability';
+      html = `<span class="ic">${ch.icon}</span><span class="cap">none</span>`;
+      btn.title = `${ch.name}: no ability`;
     } else {
       const ab = abilityInfo(kind);
       const cd = v.cooldown[pl];
       const mine = pl === p && !v.result && this.isLocal(pl);
-      btn.className = 'ability-btn' + (cd === 0 ? ' ready' : ' cd') + (mine && sel?.type === 'ability' ? ' active' : '');
-      btn.disabled = !mine || cd > 0 || this.processing || this.queue.length > 0;
-      btn.innerHTML = `<span class="ic">${ab.icon}</span>${cd > 0 ? `<span class="cdn">${cd}</span>` : ''}`;
-      btn.title = `${ab.name}: ${ab.desc(v.rules)}` + (cd > 0 ? ` (ready in ${plural(cd, 'turn')})` : ' (ready)');
+      const free = mine && cd === 0 && !this.processing && this.queue.length === 0;
+      const usable = free && (!!ABILITIES[kind].noTarget || abilityTargets(v, pl).length > 0);
+      const active = mine && sel?.type === 'ability';
+      btn.className = 'ability-btn' + (cd === 0 ? ' ready' : ' cd') + (usable ? ' usable' : '') + (active ? ' active' : '');
+      btn.disabled = !free;
+      const cap = active ? 'cancel' : cd > 0 ? `in ${cd}` : usable ? 'tap' : free ? 'no target' : 'ready';
+      html = `<span class="ic">${ab.icon}</span>${cd > 0 ? `<span class="cdn">${cd}</span>` : ''}<span class="cap">${cap}</span>`;
+      btn.title = `${ch.name} · ${ab.name}: ${ab.desc(v.rules)}` + (cd > 0 ? ` (ready in ${plural(cd, 'turn')})` : ' (ready)');
     }
+    if (btn.innerHTML !== html) btn.innerHTML = html;
   }
 
   /** The seat shown on the left: the local player in a game against the AI, Blue otherwise. */

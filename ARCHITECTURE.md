@@ -43,7 +43,8 @@ apps/
     src/ui/          screens: game, setup, campaign map, deck, dialogs; guide.ts: the coach interface
                      art.ts: card SVG art, the Serpent's moods, effect icons (port of design/art.js; shared
                      <defs> installed once by installArtDefs); cards.ts: card/back/peek elements with effects
-                     game-screen.ts: the Serpent zone on top, the players header, the board sized in layout() (--cw)
+                     game-screen.ts: the Serpent zone on top, the players header (labels from flow/match.ts),
+                     the board sized in layout() (--cw)
     src/content/     texts and data: characters, event messages, campaign levels, the tutorial script
   client/test/       tests for client content (the tutorial script is legal and complete)
     src/meta/        settings, the player profile (unlocked characters, deck, campaign progress),
