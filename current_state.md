@@ -6,9 +6,11 @@ See [ART_DIRECTION.md](ART_DIRECTION.md). Mockup: `design/mockup.html`, art: `de
 
 1. ✅ Lore, style, palette (Apollo), card anatomy, effects language, mobile battle screen layout.
 2. ✅ Card art v0.1: 1 Frog, 2 Mask, 3 Priestess, 5 Jaguar, 8 Eagle, M Skull, G Sun, back = Serpent scale; red and blue.
-3. ⏳ Feedback from the user on the cards and the battle screen.
-4. ☐ Art into the client: portrait 3:4 cards, bigger board, number plaque, effect overlays.
-5. ☐ Character portraits, menus and other screens in the same style.
+3. ✅ v0.2 after feedback: 2 ↔ 3 swapped (2 Priestess, 3 Mask), 5 = sly leopard in 3/4, less detail, less literal Aztec;
+   one header for both players + board only (fits 390×664 without scrolling); the Serpent's stone face with 3 moods.
+4. ⏳ Feedback on v0.2.
+5. ☐ Art into the client: portrait 3:4 cards, bigger board, number plaque, effect overlays.
+6. ☐ The Serpent's moods in the game; character portraits, menus and other screens in the same style.
 
 ## AI improvement plan (in progress)
 

@@ -109,83 +109,106 @@ p.lead { color: var(--stone); max-width: 760px; line-height: 1.5; margin: 6px 0;
 .row figcaption b { color: var(--goldL); font-weight: 700; }
 
 /* ============ PHONE / BATTLE ============ */
+.states { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 18px; }
+.states button { font: 700 13px system-ui; padding: 9px 14px; border-radius: 10px; border: 0; cursor: pointer; color: var(--bone); background: #1e1d39; box-shadow: inset 0 0 0 1.5px var(--ochreD); }
+.states button.on { background: var(--goldL); color: var(--ink); }
 .battle-wrap { display: flex; flex-wrap: wrap; gap: 34px; align-items: flex-start; }
-.phone { width: 390px; height: 844px; border-radius: 46px; padding: 0; background: #000; box-shadow: 0 0 0 10px #10141f, 0 0 0 12px #394a50, 0 30px 60px rgba(0,0,0,.7); overflow: hidden; flex: none; }
-.screen { position: relative; width: 390px; height: 844px; overflow: hidden;
+.device { flex: none; }
+.device > small { display: block; margin-top: 14px; color: var(--stoneD); font-size: 12.5px; text-align: center; }
+.phone { width: 390px; border-radius: 46px; background: #000; box-shadow: 0 0 0 10px #10141f, 0 0 0 12px #394a50, 0 30px 60px rgba(0,0,0,.7); overflow: hidden; }
+.phone.safari { border-radius: 18px; }
+.screen { position: relative; width: 390px; height: 844px; overflow: hidden; display: flex; flex-direction: column;
   background: radial-gradient(ellipse 120% 60% at 50% 0%, #1e1d39 0%, #172038 35%, #090a14 85%); }
-.stars { position: absolute; inset: 0; opacity: .8;
+.safari .screen { height: 664px; }
+.screen > * { position: relative; }
+.stars { position: absolute !important; inset: 0; opacity: .8;
   background-image:
     radial-gradient(1.2px 1.2px at 20px 30px, #ebede9, transparent), radial-gradient(1px 1px at 90px 120px, #a4dddb, transparent),
     radial-gradient(1.4px 1.4px at 160px 60px, #e8c170, transparent), radial-gradient(1px 1px at 240px 160px, #ebede9, transparent),
     radial-gradient(1px 1px at 310px 40px, #df84a5, transparent), radial-gradient(1.2px 1.2px at 60px 210px, #ebede9, transparent);
   background-size: 340px 240px; }
-.serpent { position: absolute; inset: 0; width: 100%; height: 100%; }
-.statusbar { position: relative; height: 47px; display: flex; justify-content: space-between; align-items: center; padding: 6px 30px 0 36px; font: 600 15px system-ui; color: var(--boneL); }
-.hud { position: relative; display: flex; align-items: center; gap: 10px; padding: 0 12px; }
-.hud.opp { height: 86px; }
-.hud.me { height: 112px; }
-.portrait { flex: none; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; position: relative;
-  background: radial-gradient(circle, #411d31, #241527); box-shadow: 0 0 0 3px var(--red), 0 0 0 5px var(--ink), 0 0 16px rgba(207,87,60,.45); }
-.hud.me .portrait { width: 62px; height: 62px; background: radial-gradient(circle, #253a5e, #172038); box-shadow: 0 0 0 3px var(--blue), 0 0 0 5px var(--ink), 0 0 16px rgba(79,143,186,.5); }
+.bgserpent { position: absolute !important; inset: 0; width: 100%; height: 100%; }
+.statusbar { flex: none; height: 47px; display: flex; justify-content: space-between; align-items: center; padding: 6px 30px 0 36px; font: 600 15px system-ui; color: var(--boneL); }
+.safari .statusbar { display: none; }
+
+/* header: both players side by side */
+.header { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px 6px 0; }
+.pl { display: grid; grid-template-columns: 40px 1fr 40px; grid-template-rows: auto auto; gap: 5px 7px; align-items: center;
+  padding: 7px 8px; border-radius: 14px; background: rgba(16,20,31,.82); box-shadow: inset 0 0 0 1.5px rgba(136,75,43,.7); }
+.pl.rival { grid-template-columns: 40px 1fr 40px; }
+.pl.active { box-shadow: inset 0 0 0 2px var(--goldL), 0 0 14px rgba(222,158,65,.55); }
+.portrait { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; }
+.pl.me .portrait { background: radial-gradient(circle, #253a5e, #172038); box-shadow: 0 0 0 2.5px var(--blue), 0 0 0 4px var(--ink); }
+.pl.rival .portrait { background: radial-gradient(circle, #411d31, #241527); box-shadow: 0 0 0 2.5px var(--red), 0 0 0 4px var(--ink); }
 .portrait .icon { width: 64%; height: 64%; }
-.who { flex: 1; min-width: 0; }
-.who .name { font: 800 13px/1.1 system-ui; letter-spacing: .12em; text-transform: uppercase; }
-.hud.opp .name { color: #da863e; } .hud.me .name { color: var(--aqua); }
-.who .char { font: 600 12px/1.3 Georgia, serif; color: var(--stone); margin-top: 2px; }
-.score { display: flex; align-items: baseline; gap: 3px; margin-top: 6px; }
-.score b { font: 900 26px/1 system-ui; color: var(--boneL); }
-.score span { font: 700 13px system-ui; color: var(--stoneD); }
-.bar { height: 7px; border-radius: 4px; background: rgba(9,10,20,.9); box-shadow: inset 0 0 0 1px rgba(129,151,150,.3); margin-top: 5px; overflow: hidden; }
-.bar i { display: block; height: 100%; border-radius: 4px; }
-.hud.opp .bar i { background: linear-gradient(90deg, #a53030, #da863e); }
-.hud.me .bar i { background: linear-gradient(90deg, #3c5e8b, #73bed3); }
-.hand { flex: none; width: 44px; text-align: center; font: 700 9px system-ui; letter-spacing: .14em; color: var(--stoneD); }
-.hand .card, .hand .slot { width: 44px; margin-top: 3px; }
-.ability { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; font: 700 9px system-ui; letter-spacing: .1em; color: var(--stoneD); text-transform: uppercase; }
-.ability .btn { position: relative; width: 50px; height: 50px; border-radius: 12px; display: grid; place-items: center;
-  background: linear-gradient(#2a2440, #1e1d39); box-shadow: inset 0 0 0 2px var(--ochreD), 0 2px 0 #090a14; }
-.ability .btn .icon { width: 30px; height: 30px; }
-.ability .btn.cd .icon { filter: grayscale(1) brightness(.6); }
-.ability .btn.cd::after { content: attr(data-cd); position: absolute; inset: 0; display: grid; place-items: center; font: 900 20px system-ui; color: var(--boneL); text-shadow: 0 1px 2px #000; }
-.ability .btn.ready { background: linear-gradient(#3c5e8b, #253a5e); box-shadow: inset 0 0 0 2px var(--goldL), 0 0 14px rgba(232,193,112,.65), 0 2px 0 #090a14; width: 58px; height: 58px; }
-.ability .btn.ready .icon { width: 36px; height: 36px; }
-.menu-btn { position: absolute; left: 14px; top: 8px; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: rgba(16,20,31,.8); box-shadow: inset 0 0 0 1.5px var(--ochreD); color: var(--goldL); font: 900 16px system-ui; z-index: 3; }
-.board-frame { position: relative; margin: 0 4px; padding: 5px; border-radius: 14px;
+.who { min-width: 0; }
+.who .char { font: 700 12.5px/1.1 Georgia, serif; letter-spacing: .04em; }
+.pl.me .char { color: var(--aqua); } .pl.rival .char { color: #da863e; }
+.who .score { display: flex; align-items: baseline; gap: 2px; margin-top: 2px; }
+.who .score b { font: 900 22px/1 system-ui; color: var(--boneL); }
+.who .score span { font: 700 11px system-ui; color: var(--stoneD); }
+.pl.rival .who { text-align: right; } .pl.rival .score { justify-content: flex-end; }
+.abil { position: relative; width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center;
+  background: linear-gradient(#2a2440, #1e1d39); box-shadow: inset 0 0 0 1.5px var(--ochreD); }
+.abil .icon { width: 25px; height: 25px; }
+.abil.cd .icon { filter: grayscale(1) brightness(.55); }
+.abil.cd::after { content: attr(data-cd); position: absolute; inset: 0; display: grid; place-items: center; font: 900 17px system-ui; color: var(--boneL); text-shadow: 0 1px 2px #000; }
+.abil.ready { background: linear-gradient(#3c5e8b, #253a5e); box-shadow: inset 0 0 0 2px var(--goldL), 0 0 10px rgba(232,193,112,.6); }
+.row2 { grid-column: 1 / -1; display: flex; align-items: center; gap: 7px; }
+.pl.rival .row2 { flex-direction: row-reverse; }
+.bar { flex: 1; height: 6px; border-radius: 3px; background: rgba(9,10,20,.9); box-shadow: inset 0 0 0 1px rgba(129,151,150,.3); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 3px; }
+.pl.me .bar i { background: linear-gradient(90deg, #3c5e8b, #73bed3); }
+.pl.rival .bar i { background: linear-gradient(90deg, #a53030, #da863e); }
+.pl.rival .bar { transform: scaleX(-1); }
+.hand { width: 22px; flex: none; }
+.hand .card, .hand .slot { width: 22px; }
+.hand .card .num b { font-size: 40cqw; padding: 1cqw 0 0 5cqw; }
+.movetag { font: 800 9px system-ui; letter-spacing: .14em; color: var(--goldL); white-space: nowrap; }
+
+/* the Serpent row */
+.board-wrap { display: flex; flex-direction: column; align-items: center; }
+.serpent-row { position: relative; align-self: stretch; height: 72px; display: flex; align-items: flex-end; justify-content: center; }
+.serpent-row .serpent-face { width: 136px; height: auto; display: block; margin-bottom: -4px; z-index: 2; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
+.menu-btn { position: absolute; left: 12px; bottom: 10px; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: rgba(16,20,31,.85); box-shadow: inset 0 0 0 1.5px var(--ochreD); color: var(--goldL); font: 900 16px system-ui; }
+.quiet { position: absolute; right: 12px; bottom: 8px; font: 700 9.5px/1.2 system-ui; color: var(--stoneD); text-align: right; letter-spacing: .1em; }
+.quiet b { color: var(--bone); font-size: 14px; letter-spacing: 0; }
+.quiet.hot b { color: var(--red); }
+.serpent-msg { position: absolute; left: 50%; top: -2px; transform: translateX(-50%); font: 700 10px system-ui; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; color: var(--gold); opacity: 0; }
+.warn .serpent-msg, .rage .serpent-msg { opacity: 1; }
+.rage .serpent-msg { color: #ef7d57; color: var(--red); }
+
+/* the board fills what is left, keeping 3:4 cards */
+.stage { flex: 1; min-height: 0; container-type: size; display: flex; justify-content: center; align-items: flex-end; padding-bottom: 6px; }
+.phone:not(.safari) .stage { padding-bottom: 28px; }
+.board-frame { width: min(100cqw - 8px, (100cqh - 31px - 72px) * 0.75 + 25px); padding: 5px; border-radius: 14px;
   background: linear-gradient(#241527, #1a1020);
-  box-shadow: 0 0 0 2px #be772b, 0 0 0 4px #241527, 0 0 0 6px #884b2b, 0 14px 34px rgba(0,0,0,.75); }
-.board-frame::before, .board-frame::after { /* glyph plates on the frame */
-  content: ""; position: absolute; left: 50%; width: 60px; height: 10px; transform: translateX(-50%); background: #884b2b;
-  clip-path: polygon(0 50%, 12% 0, 88% 0, 100% 50%, 88% 100%, 12% 100%); }
-.board-frame::before { top: -9px; } .board-frame::after { bottom: -9px; }
+  box-shadow: 0 0 0 2px #819796, 0 0 0 4px #241527, 0 0 0 6px #577277, 0 14px 34px rgba(0,0,0,.75); }
 .board { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
-.turn { position: relative; height: 46px; display: grid; place-items: center; }
-.quiet { position: absolute; right: 14px; top: 10px; font: 700 10px/1.15 system-ui; color: var(--stoneD); text-align: right; letter-spacing: .08em; }
-.quiet b { color: var(--bone); font-size: 13px; }
-.turn span { position: relative; padding: 7px 30px; font: 800 14px/1 Georgia, serif; letter-spacing: .24em; text-transform: uppercase; color: var(--ink);
-  background: linear-gradient(#e8c170, #de9e41); clip-path: polygon(0 50%, 9% 0, 91% 0, 100% 50%, 91% 100%, 9% 100%);
-  filter: drop-shadow(0 0 10px rgba(79,143,186,.9)); }
-.turn span::before, .turn span::after { content: "◆"; font-size: 9px; color: var(--blueD); margin: 0 9px; vertical-align: 2px; }
-.homebar { position: absolute; bottom: 8px; left: 50%; width: 134px; height: 5px; border-radius: 3px; background: rgba(235,237,233,.6); transform: translateX(-50%); }
+.slot.ban { box-shadow: inset 0 0 0 2px var(--red), inset 0 0 14px rgba(207,87,60,.6); }
+.slot.ban::before { display: none; }
+.homebar { position: absolute !important; bottom: 8px; left: 50%; width: 134px; height: 5px; border-radius: 3px; background: rgba(235,237,233,.6); transform: translateX(-50%); }
+.safari .homebar { display: none; }
 .side-notes { flex: 1; min-width: 280px; max-width: 520px; }
 .side-notes ol { padding-left: 20px; color: var(--stone); line-height: 1.55; font-size: 14px; }
 .side-notes b { color: var(--goldL); }
-.compare { display: flex; gap: 26px; align-items: flex-end; flex-wrap: wrap; margin-top: 10px; }
-.compare .old { width: 52px; height: 52px; border-radius: 6px; background: linear-gradient(#3c5e8b, #253a5e); display: grid; place-items: center; font: 800 22px system-ui; color: #fff; }
-.compare small { display: block; margin-top: 6px; color: var(--stoneD); font-size: 12px; }
+.serp-states { display: flex; flex-wrap: wrap; gap: 26px; margin: 16px 0; }
+.serp-states figure { margin: 0; width: 240px; }
+.serp-states figcaption { color: var(--stone); font-size: 12.5px; line-height: 1.4; margin-top: 6px; }
+.serp-states figcaption b { color: var(--goldL); }
 .palette { display: flex; flex-wrap: wrap; gap: 0; margin: 10px 0; border-radius: 6px; overflow: hidden; width: max-content; max-width: 100%; }
 .palette i { width: 24px; height: 24px; }
 @media (max-width: 440px) {
   .page { padding: 18px 10px 40px; }
-  .phone { transform-origin: top left; }
   .row { grid-template-columns: repeat(3, 1fr); gap: 9px; }
 }
 </style>
 </head>
 <body>
 <div class="page">
-  <h1>Manducat · art direction v0.1</h1>
+  <h1>Manducat · art direction v0.2</h1>
   <p class="lead">Between the worlds a great feathered Serpent flies through the dark. Souls ride on its scales — and the ones who once proved themselves play endless tournaments to amuse it. The cards are those souls.</p>
-  <p class="note">Flat vector "glyph" style (thick dark outline, bright flat fills, stepped Aztec ornaments), colors only from the Apollo palette. Every drawing is one SVG in a 120×160 box: the same art makes the red and the blue card.</p>
+  <p class="note">Flat vector style: thick dark outline, bright flat fills, few big shapes (a card is ~59 px wide on a phone). Inspired by Mesoamerican art — palette, stepped number plaque, feathers — but not copied from it. Colors only from the Apollo palette. Every drawing is one SVG in a 120×160 box: the same art makes the red and the blue card.</p>
   <div class="palette" id="palette"></div>
 
   <h2>Units — red</h2>
@@ -199,24 +222,28 @@ p.lead { color: var(--stone); max-width: 760px; line-height: 1.5; margin: 6px 0;
   <p class="note">Each effect has its own color, a badge in the top-right corner, a timer bar at the bottom and an overlay. Curse and blessing change the number in the plaque: purple plaque = weaker, gold plaque = stronger; the chip says by how much.</p>
   <div class="row" id="effects"></div>
 
-  <h2>Battle screen (iPhone 13/14, 390×844)</h2>
+  <h2>The Serpent</h2>
+  <p class="note">The great Serpent we fly on looks at the players from the top of the board, a stone face in the relief. It does nothing — it watches. When the game goes well it is calm; when a player repeats moves its eyes light up; in the final countdown it rages and wants the game over (the gem on its forehead counts the moves left).</p>
+  <div class="serp-states" id="serp-states"></div>
+
+  <h2>Battle screen</h2>
+  <p class="note">Everything on one screen, no scrolling: a header with both players (character, score, ability, hand), the Serpent, the board. The board takes all the height that is left and keeps 3:4 cards. Switch the Serpent's mood:</p>
+  <div class="states" id="states">
+    <button data-s="calm" class="on">Calm</button>
+    <button data-s="warn">Repeat banned</button>
+    <button data-s="rage">Final countdown</button>
+  </div>
   <div class="battle-wrap">
-    <div class="phone"><div class="screen" id="screen"></div></div>
+    <div class="device"><div class="phone"><div class="screen" id="screen1"></div></div><small>Installed / full screen · 390×844 · card 59×79</small></div>
+    <div class="device"><div class="phone safari"><div class="screen" id="screen2"></div></div><small>Safari with its bars · 390×664 · card 58×77</small></div>
     <div class="side-notes">
       <ol>
-        <li><b>Cards are portrait 3:4</b> and the board goes edge to edge: 59×79 px per card instead of 52×52 (+73% area). Gap between cards 3 px.</li>
-        <li><b>The number</b> sits in a stepped plaque in the top-left corner, ~20 px tall on a phone — readable at a glance. The art leaves that corner free.</li>
-        <li><b>Face-down cards</b> are scales of the Serpent (jade) — clearly different from red and blue souls.</li>
-        <li><b>Selected card</b> lifts and glows gold; <b>attack targets</b> get a pulsing crosshair; <b>move cells</b> a glowing diamond; <b>last enemy move</b> a light outline.</li>
-        <li>Here: blue 3 blessed by the Monk (plaque 6, gold), blue 2 cursed by the Witch (plaque 1, purple), red 2 under attack.</li>
-        <li><b>HUD</b>: opponent on top (compact), you at the bottom with a big ability button. Score as number + bar to 39. M in hand as a mini-card.</li>
-        <li><b>Background</b>: night of the In-Between, the body of the Serpent coils under the board — the board is the scale we fly on.</li>
+        <li><b>One header for both players</b>: you on the left (blue), the rival on the right (red, mirrored). Character, score + bar to 39, ability button (cooldown number or gold glow when ready), M in hand as a mini card. The player to move gets the gold outline.</li>
+        <li><b>The Serpent</b> sits on the board frame. Left of it — menu, right — the quiet-move counter (it's the Serpent who counts them).</li>
+        <li><b>The board</b> takes all the space that is left, keeping 3:4 cards: 59×79 when there is room, a little smaller in Safari — no scrolling on any phone.</li>
+        <li><b>Repeat banned</b>: the Serpent's eyes glow amber and the banned cell is outlined in red.</li>
+        <li><b>Final countdown</b>: the eyes burn red, fangs, the gem shows the moves left.</li>
       </ol>
-      <div class="compare">
-        <div><div class="old">5</div><small>now: 52×52</small></div>
-        <div style="width:59px" id="cmp-new"></div>
-        <div style="width:59px"><small style="margin:0">new: 59×79</small></div>
-      </div>
     </div>
   </div>
 </div>
@@ -275,7 +302,7 @@ function fig(el, caption) { const f = document.createElement('figure'); f.append
 const pal = ['#172038','#253a5e','#3c5e8b','#4f8fba','#73bed3','#a4dddb','#19332d','#25562e','#468232','#75a743','#a8ca58','#d0da91','#4d2b32','#7a4841','#ad7757','#c09473','#d7b594','#e7d5b3','#341c27','#602c2c','#884b2b','#be772b','#de9e41','#e8c170','#241527','#411d31','#752438','#a53030','#cf573c','#da863e','#1e1d39','#402751','#7a367b','#a23e8c','#c65197','#df84a5','#090a14','#10141f','#151d28','#202e37','#394a50','#577277','#819796','#a8b5b2','#c7cfcc','#ebede9'];
 document.getElementById('palette').innerHTML = pal.map(c => `<i style="background:${c}" title="${c}"></i>`).join('');
 
-const UNITS = [['1', 'Frog — poison-dart frog'], ['2', 'Mask — mosaic ritual mask'], ['3', 'Priestess'], ['5', 'Jaguar warrior'], ['8', 'Sky eagle'], ['M', 'Manducat — the skull']];
+const UNITS = [['1', 'Frog — poison-dart frog'], ['2', 'Priestess'], ['3', 'Mask — a soul from beyond'], ['5', 'Leopard — sly, fat-cheeked'], ['8', 'Sky eagle'], ['M', 'Manducat — the devourer']];
 for (const team of ['red', 'blue']) {
   const row = document.getElementById(team);
   for (const [v, name] of UNITS) row.appendChild(fig(card(v, team), `<b>${v}</b> · ${name}`));
@@ -293,73 +320,77 @@ E.appendChild(fig(card('5', 'blue', { fx: { poison: 1 } }), '<b>Poison</b> (Pois
 E.appendChild(fig(card('5', 'blue', { fx: { shield: 1 }, turns: { shield: 4 } }), '<b>Shield</b> (Defender) · stone-and-jade rim'));
 E.appendChild(fig(card('5', 'blue', { fx: { haste: 1 }, turns: { haste: 2 } }), '<b>Haste</b> (Runner) · wind streaks'));
 E.appendChild(fig(card('5', 'blue', { fx: { stone: 1 } }), '<b>Stone</b> (Gargoyle) · grey, cracked'));
-E.appendChild(fig(card('3', 'red', { summoned: true }), '<b>Summoned</b> (Necromancer) · ghostly, skull badge'));
+E.appendChild(fig(card('3', 'red', { summoned: true }), '<b>Summoned 3</b> (Necromancer) · the Mask, ghostly, skull badge'));
 E.appendChild(fig(card('8', 'red', { fx: { curse: 1, poison: 1 }, turns: { curse: 2, poison: 4 } }), '<b>Two effects</b> · badges and timers stack'));
 
+// ---------- the Serpent's moods ----------
+const SS = document.getElementById('serp-states');
+[['calm', '', '<b>Calm</b> · the game goes on, the eyes are cold stone'], ['warn', '', '<b>Displeased</b> · a repeat was banned (Rule of Three Repeats): the eyes glow amber'], ['rage', '7', '<b>Rage</b> · the final countdown: red eyes, fangs, the gem counts the moves left']]
+  .forEach(([s, n, cap]) => SS.insertAdjacentHTML('beforeend', `<figure>${A.serpent(s, n)}<figcaption>${cap}</figcaption></figure>`));
+
 // ---------- battle screen ----------
-const scr = document.getElementById('screen');
-scr.innerHTML = `
-<div class="stars"></div>
-<svg class="serpent" viewBox="0 0 390 844" preserveAspectRatio="none">
+const BG_SERPENT = `<svg class="bgserpent" viewBox="0 0 390 844" preserveAspectRatio="none">
   <defs>
     <pattern id="bigscale" width="34" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
       <rect width="34" height="24" fill="#19332d"/>
       <path d="M0,0 Q17,27 34,0" fill="#25562e" stroke="#468232" stroke-width="2"/>
       <path d="M-17,12 Q0,39 17,12 M17,12 Q34,39 51,12" fill="#25562e" stroke="#468232" stroke-width="2"/>
     </pattern>
-    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#090a14" stop-opacity=".2"/><stop offset="1" stop-color="#090a14" stop-opacity=".6"/></linearGradient>
   </defs>
   <path d="M-80,880 C60,760 -40,600 120,520 C300,430 470,420 430,200 C410,90 300,60 250,-30" fill="none" stroke="#090a14" stroke-width="250" stroke-linecap="round"/>
-  <path d="M-80,880 C60,760 -40,600 120,520 C300,430 470,420 430,200 C410,90 300,60 250,-30" fill="none" stroke="url(#bigscale)" stroke-width="232" stroke-linecap="round" opacity=".55"/>
-  <path d="M-80,880 C60,760 -40,600 120,520 C300,430 470,420 430,200 C410,90 300,60 250,-30" fill="none" stroke="#de9e41" stroke-width="236" stroke-linecap="round" opacity=".12" stroke-dasharray="2 22"/>
-  <rect width="390" height="844" fill="url(#fade)"/>
-</svg>
-<div class="statusbar"><span>9:41</span><span>▮▮▮ ◔</span></div>
-<div class="hud opp">
-  <div class="portrait">${A.icon('curse')}</div>
-  <div class="who">
-    <div class="name">Rival · Red</div>
-    <div class="char">Witch</div>
-    <div class="score"><b>17</b><span>/ 39</span></div>
-    <div class="bar"><i style="width:${17 / 39 * 100}%"></i></div>
-  </div>
-  <div class="ability"><div class="btn cd" data-cd="7">${A.icon('curse')}</div>curse</div>
-  <div class="hand">HAND<div class="slot"></div></div>
-</div>
-<div class="board-frame"><div class="board" id="board"></div></div>
-<div class="turn"><div class="menu-btn">≡</div><span>Your move</span><div class="quiet">QUIET<br><b>3</b>/15</div></div>
-<div class="hud me">
-  <div class="portrait">${A.icon('bless')}</div>
-  <div class="who">
-    <div class="name">You · Blue</div>
-    <div class="char">Monk</div>
-    <div class="score"><b>22</b><span>/ 39</span></div>
-    <div class="bar"><i style="width:${22 / 39 * 100}%"></i></div>
-  </div>
-  <div class="ability"><div class="btn ready">${A.icon('bless')}</div>bless</div>
-  <div class="hand">HAND<div id="myhand"></div></div>
-</div>
-<div class="homebar"></div>`;
+  <path d="M-80,880 C60,760 -40,600 120,520 C300,430 470,420 430,200 C410,90 300,60 250,-30" fill="none" stroke="url(#bigscale)" stroke-width="232" stroke-linecap="round" opacity=".45"/>
+  <rect width="390" height="844" fill="#090a14" opacity=".35"/>
+</svg>`;
 
-const B = document.getElementById('board');
-const b = () => card('back');
-const cells = [
-  // row 1
-  b(), card('1', 'red'), b(), card('5', 'red'), b(), b(),
-  // row 2
-  b(), slot('move'), card('5', 'blue', { cls: 'sel' }), slot('move'), slot(''), card('2', 'red', { target: true }),
-  // row 3
-  card('3', 'red'), b(), slot('move'), b(), card('2', 'blue', { fx: { curse: 1 }, turns: { curse: 3 } }), b(),
-  // row 4
-  b(), card('8', 'blue'), b(), card('1', 'red', { cls: 'last' }), b(), slot(''),
-  // row 5
-  b(), b(), card('3', 'blue', { fx: { bless: 1 }, turns: { bless: 4 } }), b(), card('M', 'red'), b(),
-  // row 6
-  b(), slot(''), b(), card('2', 'blue'), b(), b(),
-];
-cells.forEach(c => B.appendChild(c));
-document.getElementById('myhand').appendChild(card('M', 'blue'));
-const cmp = card('5', 'blue'); document.getElementById('cmp-new').appendChild(cmp);
+function buildScreen(scr, state) {
+  const cd = state === 'rage' ? '7' : '';
+  scr.className = 'screen ' + state;
+  scr.innerHTML = `
+<div class="stars"></div>${BG_SERPENT}
+<div class="statusbar"><span>9:41</span><span>▮▮▮ ◔</span></div>
+<div class="header">
+  <div class="pl me active">
+    <div class="portrait">${A.icon('bless')}</div>
+    <div class="who"><div class="char">Monk</div><div class="score"><b>22</b><span>/39</span></div></div>
+    <div class="abil ready">${A.icon('bless')}</div>
+    <div class="row2"><span class="movetag">YOUR MOVE</span><div class="bar"><i style="width:${22 / 39 * 100}%"></i></div><div class="hand" data-hand="blue"></div></div>
+  </div>
+  <div class="pl rival">
+    <div class="abil cd" data-cd="7">${A.icon('curse')}</div>
+    <div class="who"><div class="char">Witch</div><div class="score"><b>17</b><span>/39</span></div></div>
+    <div class="portrait">${A.icon('curse')}</div>
+    <div class="row2"><div class="bar"><i style="width:${17 / 39 * 100}%"></i></div><div class="hand"><div class="slot"></div></div></div>
+  </div>
+</div>
+<div class="stage"><div class="board-wrap">
+<div class="serpent-row">
+  <div class="menu-btn">≡</div>
+  <div class="serpent-msg">${state === 'warn' ? 'the Serpent frowns: no repeats' : state === 'rage' ? 'final countdown · 7 moves' : ''}</div>
+  ${A.serpent(state, cd)}
+  <div class="quiet ${state === 'rage' ? 'hot' : ''}">QUIET<br><b>${state === 'rage' ? '15' : state === 'warn' ? '9' : '3'}</b>/15</div>
+</div>
+<div class="board-frame"><div class="board"></div></div></div></div>
+<div class="homebar"></div>`;
+  const B = scr.querySelector('.board');
+  const b = () => card('back');
+  const cells = [
+    b(), card('1', 'red'), b(), card('5', 'red'), b(), b(),
+    b(), slot('move'), card('5', 'blue', { cls: 'sel' }), slot(state === 'warn' ? 'ban' : 'move', state === 'warn' ? A.icon('ban') : ''), slot(''), card('3', 'red', { target: true }),
+    card('2', 'red'), b(), slot('move'), b(), card('2', 'blue', { fx: { curse: 1 }, turns: { curse: 3 } }), b(),
+    b(), card('8', 'blue'), b(), card('1', 'red', { cls: 'last' }), b(), slot(''),
+    b(), b(), card('3', 'blue', { fx: { bless: 1 }, turns: { bless: 4 } }), b(), card('M', 'red'), b(),
+    b(), slot(''), b(), card('2', 'blue'), b(), b(),
+  ];
+  cells.forEach(c => B.appendChild(c));
+  scr.querySelector('[data-hand="blue"]').appendChild(card('M', 'blue'));
+}
+function setState(s) {
+  buildScreen(document.getElementById('screen1'), s);
+  buildScreen(document.getElementById('screen2'), s);
+  document.querySelectorAll('#states button').forEach(btn => btn.classList.toggle('on', btn.dataset.s === s));
+}
+document.querySelectorAll('#states button').forEach(btn => btn.addEventListener('click', () => setState(btn.dataset.s)));
+setState(new URLSearchParams(location.search).get('s') || 'calm');
 </script>
 </body>
 </html>
