@@ -174,52 +174,51 @@
 
   <!-- GAME -->
   <section id="screen-game" class="screen">
-    <div class="game-layout">
-      <aside class="player-panel blue" id="panel-blue">
-        <div>
-          <div class="player-name">Blue</div>
-          <div class="player-tag" id="tag-blue"></div>
-          <div class="char-label" id="char-blue"></div>
-        </div>
-        <div class="score"><span id="score-blue">0</span><small> / <span class="win-score"></span></small></div>
-        <div>
-          <div class="hand-label">Hand</div>
-          <div class="hand" id="hand-blue"></div>
-        </div>
-        <button class="ability-btn" id="ability-blue"></button>
-        <div class="quiet" id="quiet-blue"></div>
-      </aside>
-
-      <main class="center">
-        <div class="series-bar" id="series-bar"></div>
-        <div class="turn-indicator" id="turn-indicator"></div>
-        <div class="hint-line" id="hint-line"></div>
-        <div class="coach hidden" id="coach">
-          <div class="coach-head"><b id="coach-title"></b><span id="coach-progress"></span></div>
-          <p id="coach-text"></p>
-          <button class="btn small primary hidden" id="coach-btn"></button>
-        </div>
-        <div class="board" id="board"></div>
-        <div class="game-controls">
+    <div class="stars"></div>
+    <svg class="bgserpent" viewBox="0 0 390 844" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <pattern id="bigscale" width="34" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
+          <rect width="34" height="24" fill="#19332d"/>
+          <polygon points="0,0 17,14 34,0 34,8 17,24 0,8" fill="#25562e" stroke="#468232" stroke-width="2"/>
+        </pattern>
+      </defs>
+      <path d="M-80,880 C60,760 -40,600 120,520 C300,430 470,420 430,200 C410,90 300,60 250,-30" fill="none" stroke="#090a14" stroke-width="250"/>
+      <path d="M-80,880 C60,760 -40,600 120,520 C300,430 470,420 430,200 C410,90 300,60 250,-30" fill="none" stroke="url(#bigscale)" stroke-width="232" opacity=".4"/>
+      <rect width="390" height="844" fill="#090a14" opacity=".35"/>
+    </svg>
+    <div class="g-layout" id="g-layout">
+      <div class="serpent-zone">
+        <div class="lintel"></div>
+        <button class="menu-btn" id="game-menu-btn" title="Menu">≡</button>
+        <div class="game-menu hidden" id="game-menu">
           <button class="btn small" id="btn-surrender">Surrender</button>
-          <button class="btn small" id="btn-to-menu">Menu</button>
+          <button class="btn small" id="btn-to-menu">Leave to menu</button>
         </div>
-      </main>
-
-      <aside class="player-panel red" id="panel-red">
-        <div>
-          <div class="player-name">Red</div>
-          <div class="player-tag" id="tag-red"></div>
-          <div class="char-label" id="char-red"></div>
-        </div>
-        <div class="score"><span id="score-red">0</span><small> / <span class="win-score"></span></small></div>
-        <div>
-          <div class="hand-label">Hand</div>
-          <div class="hand" id="hand-red"></div>
-        </div>
-        <button class="ability-btn" id="ability-red"></button>
-        <div class="quiet" id="quiet-red"></div>
+        <div class="serpent" id="serpent"></div>
+        <div class="quiet-box" id="quiet-box"></div>
+        <div class="turn-indicator" id="turn-indicator"></div>
+      </div>
+      <div class="players" id="players">
+      <aside class="g-panel blue" id="panel-blue">
+        <div class="portrait" id="portrait-blue"></div>
+        <div class="who"><div class="char-label" id="char-blue"></div><div class="pscore"><b id="score-blue">0</b><span>/<span class="win-score"></span></span></div></div>
+        <button class="ability-btn" id="ability-blue"></button>
+        <div class="row2"><span class="player-tag" id="tag-blue"></span><div class="pbar"><i id="bar-blue"></i></div><div class="hand" id="hand-blue"></div></div>
       </aside>
+      <aside class="g-panel red" id="panel-red">
+        <div class="portrait" id="portrait-red"></div>
+        <div class="who"><div class="char-label" id="char-red"></div><div class="pscore"><b id="score-red">0</b><span>/<span class="win-score"></span></span></div></div>
+        <button class="ability-btn" id="ability-red"></button>
+        <div class="row2"><span class="player-tag" id="tag-red"></span><div class="pbar"><i id="bar-red"></i></div><div class="hand" id="hand-red"></div></div>
+      </aside>
+      </div>
+      <div class="status-line" id="status-line"><span class="hint-line" id="hint-line"></span><span class="mood-line" id="mood-line"></span><span class="series-bar" id="series-bar"></span></div>
+      <div class="coach hidden" id="coach">
+        <div class="coach-head"><b id="coach-title"></b><span id="coach-progress"></span></div>
+        <p id="coach-text"></p>
+        <button class="btn small primary hidden" id="coach-btn"></button>
+      </div>
+      <div class="stage"><div class="board-frame"><div class="board" id="board"></div></div></div>
     </div>
     <div class="log" id="log"></div>
   </section>

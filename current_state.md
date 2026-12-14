@@ -10,9 +10,11 @@ See [ART_DIRECTION.md](ART_DIRECTION.md). Mockup: `design/mockup.html`, art: `de
    one header for both players + board only (fits 390×664 without scrolling); the Serpent's stone face with 3 moods.
 4. ✅ v0.3 after feedback: angular style (polygons, sharp joins), a moderate Aztec flavor back, the cat redrawn
    (heavy-jowled sly jaguar), the Serpent moved to the top above the players, Teotihuacan-like stone head on a lintel.
-5. ⏳ Feedback on v0.3.
-6. ☐ Art into the client: portrait 3:4 cards, bigger board, number plaque, effect overlays.
-7. ☐ The Serpent's moods in the game; character portraits, menus and other screens in the same style.
+5. ✅ v0.3 art in the client (`apps/client/src/ui/art.ts`, a port of `design/art.js`): 3:4 portrait cards with the
+   number plaque, effect overlays/badges/timers, the new game screen (the Serpent on a lintel on top with its
+   3 moods, both players in a header, the board sized to fit the screen without scrolling).
+6. ⏳ Feedback after playing the new board.
+7. ☐ Character portraits, menus and other screens (setup, campaign, replay) in the same style.
 
 ## AI improvement plan (in progress)
 

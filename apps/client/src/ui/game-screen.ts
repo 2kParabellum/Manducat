@@ -10,6 +10,8 @@ import { NAMES, describeEvent, describeResult, plural } from '../content/describ
 import type { GameSession, SessionUpdate } from '../session/types';
 import { $, askConfirm, showToast, sleep } from './dom';
 import { effectsSig, makeBackEl, makeCardEl, makePeekEl, pieceSig } from './cards';
+import { installArtDefs, serpent } from './art';
+import type { SerpentMood } from './art';
 import { sameAction } from './guide';
 import type { Coach, Guide } from './guide';
 
@@ -44,14 +46,20 @@ export class GameScreen {
   private log: { cls: string; text: string }[] = [];
   private cellEls: HTMLDivElement[] = [];
   private readonly unsubscribe: () => void;
+  private serpentSig = '';
   private readonly onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') this.cancelSelection(); };
+  private readonly onResize = () => this.layout();
 
   constructor(
     private readonly session: GameSession,
     private readonly onGameOver: (info: GameOverInfo) => void,
     private readonly guide?: Guide,
   ) {
+    installArtDefs();
     this.buildBoard();
+    $('game-menu').classList.add('hidden');
+    $('game-menu-btn').onclick = () => $('game-menu').classList.toggle('hidden');
+    $('game-menu').onclick = () => $('game-menu').classList.add('hidden');
     $('coach-btn').onclick = () => {
       this.guide?.press();
       this.render();
@@ -59,6 +67,7 @@ export class GameScreen {
     for (const pl of PLAYERS) $(`ability-${pl}`).onclick = () => this.onAbilityClick(pl);
     $('btn-surrender').onclick = () => this.onSurrender();
     document.addEventListener('keydown', this.onKey);
+    window.addEventListener('resize', this.onResize);
     this.unsubscribe = session.subscribe(u => {
       this.queue.push(u);
       void this.pump();
@@ -69,6 +78,7 @@ export class GameScreen {
     this.disposed = true;
     this.unsubscribe();
     document.removeEventListener('keydown', this.onKey);
+    window.removeEventListener('resize', this.onResize);
   }
 
   get isOver(): boolean { return !!this.view?.result; }
@@ -453,6 +463,8 @@ export class GameScreen {
     ti.className = 'turn-indicator ' + p + (this.thinking ? ' thinking' : '');
     ti.textContent = v.result ? 'Game over' : this.session.info.mode === 'ai' ? (this.isLocal(p) ? 'Your turn' : 'AI\'s turn') : `${NAMES[p]} to move`;
 
+    this.renderSerpent(v);
+
     let hint = '';
     if (sel?.type === 'ability' && sel.first !== undefined) hint = 'Now choose a neighbouring card to swap with · Esc to cancel';
     else if (sel?.type === 'ability') hint = (abilityInfo(currentAbility(v, p)!).hint ?? '') + ' · Esc to cancel';
@@ -461,6 +473,44 @@ export class GameScreen {
     $('hint-line').textContent = hint;
 
     this.renderLog();
+    this.layout();
+  }
+
+  /** Sizes the board: 3:4 cards as big as the screen allows; the Serpent takes the spare height. */
+  private layout(): void {
+    const lay = document.getElementById('g-layout');
+    if (!lay || this.disposed || !lay.clientHeight) return;
+    const coach = $('coach');
+    const used = $('players').offsetHeight + $('status-line').offsetHeight +
+      (coach.classList.contains('hidden') ? 0 : coach.offsetHeight + 6) + Math.max(SERPENT_MIN, Math.min(130, (lay.clientHeight - 600) * 0.4)) + BOARD_CHROME_V;
+    const byHeight = (lay.clientHeight - used - 15) / 6 * 0.75;
+    const byWidth = (lay.clientWidth - BOARD_CHROME_H - 15) / 6;
+    const cw = Math.max(28, Math.floor(Math.min(byHeight, byWidth, 100)));
+    if (lay.style.getPropertyValue('--cw') !== cw + 'px') lay.style.setProperty('--cw', cw + 'px');
+  }
+
+  /** The Serpent watches: calm; displeased at a banned repeat or when the quiet moves pile up; rage in the final countdown. */
+  private renderSerpent(v: PlayerView): void {
+    const over = !!v.result;
+    const banned = !over && !!bannedAction(v, v.turn);
+    const quiet = Math.max(v.quiet.blue, v.quiet.red);
+    const left = Math.ceil(v.countdown / 2);
+    const mood: SerpentMood = over ? 'calm' : v.countdown > 0 ? 'rage' : banned || quiet >= v.rules.quietLimit - 3 ? 'warn' : 'calm';
+    const sig = mood + (mood === 'rage' ? left : '');
+    if (sig !== this.serpentSig) {
+      $('serpent').innerHTML = serpent(mood, mood === 'rage' ? left : '');
+      $('screen-game').dataset.mood = mood;
+      this.serpentSig = sig;
+    }
+    const box = $('quiet-box');
+    box.classList.toggle('hot', mood !== 'calm');
+    box.innerHTML = mood === 'rage' ? `MOVES<br><b>${left}</b> left` : `QUIET<br><b>${v.quiet[v.turn]}</b>/${v.rules.quietLimit}`;
+    box.title = mood === 'rage' ? 'The final countdown: moves left for the player to move'
+      : `Quiet moves in a row of the player to move (Blue ${v.quiet.blue}, Red ${v.quiet.red}). At ${v.rules.quietLimit} the final countdown starts.`;
+    $('mood-line').textContent = over ? ''
+      : mood === 'rage' ? `The Serpent rages: the game ends in ${plural(left, 'move')}`
+      : banned ? 'The Serpent frowns: no fourth repeat'
+      : mood === 'warn' ? 'The Serpent grows impatient: flip or capture' : '';
   }
 
   private renderCoach(c: Coach | null): void {
@@ -480,20 +530,27 @@ export class GameScreen {
 
   private renderPanel(pl: Player, v: PlayerView, sel: Selection | null, guideHand: boolean): void {
     const p = v.turn;
+    const left = this.leftSeat();
+    const panel = $(`panel-${pl}`);
+    panel.classList.toggle('active', pl === p && !v.result);
+    panel.classList.toggle('right', pl !== left);
     $(`score-${pl}`).textContent = String(v.scores[pl]);
-    $(`panel-${pl}`).classList.toggle('active', pl === p && !v.result);
-    const { mode, botSeat } = this.session.info;
-    $(`tag-${pl}`).textContent = mode === 'ai' ? (pl === botSeat ? 'AI' : 'You') : '';
+    $(`bar-${pl}`).style.width = Math.min(100, v.scores[pl] / v.rules.winScore * 100) + '%';
+    $(`tag-${pl}`).textContent = this.name(pl) + (pl === p && !v.result ? ' · to move' : '');
     const ch = CHARACTER_INFO[v.chars[pl]];
-    $(`char-${pl}`).textContent = `${ch.icon} ${ch.name}`;
+    $(`char-${pl}`).textContent = ch.name;
+    const portrait = $(`portrait-${pl}`);
+    if (portrait.textContent !== ch.icon) portrait.textContent = ch.icon;
+    portrait.title = ch.name;
 
     const handEl = $(`hand-${pl}`);
     handEl.innerHTML = '';
     if (v.hand[pl] === 0) {
-      handEl.innerHTML = '<span class="empty">empty</span>';
+      handEl.innerHTML = '<div class="hand-slot" title="Hand: empty"></div>';
     } else {
       for (let k = 0; k < v.hand[pl]; k++) {
         const cEl = makeCardEl({ faceUp: true, owner: pl, value: 'M' }, v.rules);
+        cEl.title = 'M in hand: tap, then an empty cell';
         if (!(pl === p && this.isLocal(pl))) cEl.classList.add('not-mine');
         if (pl === p && sel?.type === 'hand') cEl.classList.add('selected');
         if (guideHand) cEl.classList.add('guide');
@@ -505,28 +562,25 @@ export class GameScreen {
     const btn = $<HTMLButtonElement>(`ability-${pl}`);
     const kind = currentAbility(v, pl);
     if (!kind) {
-      btn.className = 'ability-btn hidden';
+      btn.className = 'ability-btn none';
+      btn.disabled = true;
+      btn.innerHTML = '';
+      btn.title = 'No ability';
     } else {
       const ab = abilityInfo(kind);
       const cd = v.cooldown[pl];
       const mine = pl === p && !v.result && this.isLocal(pl);
-      btn.className = 'ability-btn' + (cd === 0 ? ' ready' : '') + (mine && sel?.type === 'ability' ? ' active' : '');
+      btn.className = 'ability-btn' + (cd === 0 ? ' ready' : ' cd') + (mine && sel?.type === 'ability' ? ' active' : '');
       btn.disabled = !mine || cd > 0 || this.processing || this.queue.length > 0;
-      btn.innerHTML = `${ab.icon} ${ab.verb}<small>${cd === 0 ? 'ready' : `in ${plural(cd, 'turn')}`}</small>`;
-      btn.title = v.chars[pl] === 'jester' ? `Jester's current ability: ${ab.name} — ${ab.desc(v.rules)}` : '';
+      btn.innerHTML = `<span class="ic">${ab.icon}</span>${cd > 0 ? `<span class="cdn">${cd}</span>` : ''}`;
+      btn.title = `${ab.name}: ${ab.desc(v.rules)}` + (cd > 0 ? ` (ready in ${plural(cd, 'turn')})` : ' (ready)');
     }
+  }
 
-    const q = v.quiet[pl];
-    const qEl = $(`quiet-${pl}`);
-    if (v.countdown > 0 && !v.result) {
-      // Half-moves alternate starting with the player to move
-      const left = pl === p ? Math.ceil(v.countdown / 2) : Math.floor(v.countdown / 2);
-      qEl.textContent = `⚠️ Game ends in ${plural(left, 'move')}`;
-      qEl.classList.add('warn');
-    } else {
-      qEl.textContent = q > 0 ? `Quiet moves: ${q}/${v.rules.quietLimit}` : '';
-      qEl.classList.toggle('warn', q >= v.rules.quietLimit - 5);
-    }
+  /** The seat shown on the left: the local player in a game against the AI, Blue otherwise. */
+  private leftSeat(): Player {
+    const { mode, localSeats } = this.session.info;
+    return mode === 'ai' ? localSeats[0] : 'blue';
   }
 
   private addLog(cls: string, text: string): void {
@@ -545,6 +599,11 @@ export class GameScreen {
     logEl.scrollTop = logEl.scrollHeight;
   }
 }
+
+/** Board layout: the Serpent's least height, the board frame and paddings (px). */
+const SERPENT_MIN = 64;
+const BOARD_CHROME_V = 26;
+const BOARD_CHROME_H = 22;
 
 /** Abilities whose target is a 2×2 area (picked by its top-left corner). */
 const areaAbility = (kind: string): boolean => kind === 'scout' || kind === 'conceal';

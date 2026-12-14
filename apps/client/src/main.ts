@@ -17,6 +17,7 @@ import { CampaignScreen } from './ui/campaign-screen';
 import { DeckScreen } from './ui/deck-screen';
 import { HistoryScreen } from './ui/history-screen';
 import { ReplayScreen } from './ui/replay-screen';
+import { installArtDefs } from './ui/art';
 import { $, askConfirm, initDialogs, showScreen, showToast } from './ui/dom';
 import { fillRules, initSetupScreen, isSeries, openSetup } from './ui/setup';
 import type { GameMode } from './ui/setup';
@@ -264,6 +265,7 @@ function openQuickSetup(mode: GameMode): void {
 }
 
 function init(): void {
+  installArtDefs();
   initDialogs();
   fillRules();
   initSetupScreen(settings, profile, () => saveSettings(settings));
