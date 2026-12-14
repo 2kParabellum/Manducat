@@ -167,21 +167,28 @@ p.lead { color: var(--stone); max-width: 760px; line-height: 1.5; margin: 6px 0;
 .movetag { font: 800 9px system-ui; letter-spacing: .14em; color: var(--goldL); white-space: nowrap; }
 
 /* the Serpent row */
-.board-wrap { display: flex; flex-direction: column; align-items: center; }
-.serpent-row { position: relative; align-self: stretch; height: 72px; display: flex; align-items: flex-end; justify-content: center; }
-.serpent-row .serpent-face { width: 136px; height: auto; display: block; margin-bottom: -4px; z-index: 2; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
-.menu-btn { position: absolute; left: 12px; bottom: 10px; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: rgba(16,20,31,.85); box-shadow: inset 0 0 0 1.5px var(--ochreD); color: var(--goldL); font: 900 16px system-ui; }
-.quiet { position: absolute; right: 12px; bottom: 8px; font: 700 9.5px/1.2 system-ui; color: var(--stoneD); text-align: right; letter-spacing: .1em; }
-.quiet b { color: var(--bone); font-size: 14px; letter-spacing: 0; }
-.quiet.hot b { color: var(--red); }
-.serpent-msg { position: absolute; left: 50%; top: -2px; transform: translateX(-50%); font: 700 10px system-ui; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; color: var(--gold); opacity: 0; }
-.warn .serpent-msg, .rage .serpent-msg { opacity: 1; }
-.rage .serpent-msg { color: #ef7d57; color: var(--red); }
 
 /* the board fills what is left, keeping 3:4 cards */
-.stage { flex: 1; min-height: 0; container-type: size; display: flex; justify-content: center; align-items: flex-end; padding-bottom: 6px; }
-.phone:not(.safari) .stage { padding-bottom: 28px; }
-.board-frame { width: min(100cqw - 8px, (100cqh - 31px - 72px) * 0.75 + 25px); padding: 5px; border-radius: 14px;
+/* the Serpent on top: a carved head on a step-fret lintel, it takes the spare height */
+.screen { --sh: 844px; --top: 47px; --bot: 28px; }
+.safari .screen { --sh: 664px; --top: 0px; --bot: 6px; }
+.serpent-zone { position: relative; flex: 1 1 auto; min-height: 76px; max-height: 190px; display: flex; justify-content: center; align-items: center; overflow: visible; }
+.lintel { position: absolute !important; left: 0; right: 0; top: 50%; height: 34%; min-height: 26px; transform: translateY(-40%);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='30'%3E%3Crect width='44' height='30' fill='%23577277'/%3E%3Cpath d='M0,24 H8 V16 H16 V8 H28 V16 H36 V24 H44' fill='none' stroke='%23394a50' stroke-width='3'/%3E%3Cpath d='M16,16 H28' stroke='%23394a50' stroke-width='3'/%3E%3C/svg%3E") repeat-x center / auto 100%;
+  box-shadow: 0 -2px 0 #819796, 0 -4px 0 #241527, 0 2px 0 #394a50, 0 4px 0 #241527, 0 8px 14px rgba(0,0,0,.6); }
+.serpent-zone .serpent-face { position: relative; height: 100%; max-height: 190px; width: auto; display: block; z-index: 2; filter: drop-shadow(0 6px 8px rgba(0,0,0,.6)); }
+.menu-btn { position: absolute !important; left: 10px; top: 50%; transform: translateY(-50%); z-index: 3; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: rgba(16,20,31,.9); box-shadow: inset 0 0 0 1.5px var(--ochreD); color: var(--goldL); font: 900 16px system-ui; }
+.quiet { position: absolute !important; right: 10px; top: 50%; transform: translateY(-50%); z-index: 3; padding: 4px 7px; border-radius: 8px; background: rgba(16,20,31,.9); font: 700 9px/1.2 system-ui; color: var(--stoneD); text-align: center; letter-spacing: .1em; }
+.quiet b { color: var(--bone); font-size: 14px; letter-spacing: 0; }
+.quiet.hot b { color: var(--red); }
+.serpent-msg { position: absolute !important; left: 50%; bottom: -2px; transform: translateX(-50%); z-index: 4; padding: 3px 10px; border-radius: 8px; background: rgba(9,10,20,.92);
+  font: 800 9.5px system-ui; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; color: var(--gold); }
+.rage .serpent-msg { color: var(--red); box-shadow: 0 0 10px rgba(207,87,60,.6); }
+.header { height: 96px; padding: 6px 6px 6px !important; }
+.pl { height: 84px; }
+/* the board: sized from the screen height that is left, keeping 3:4 cards */
+.stage { flex: none; display: flex; justify-content: center; padding: 4px 0 var(--bot); }
+.board-frame { width: min(100% - 8px, (var(--sh) - var(--top) - 76px - 96px - var(--bot) - 4px - 31px) * 0.75 + 25px); padding: 5px; border-radius: 14px;
   background: linear-gradient(#241527, #1a1020);
   box-shadow: 0 0 0 2px #819796, 0 0 0 4px #241527, 0 0 0 6px #577277, 0 14px 34px rgba(0,0,0,.75); }
 .board { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
@@ -206,9 +213,9 @@ p.lead { color: var(--stone); max-width: 760px; line-height: 1.5; margin: 6px 0;
 </head>
 <body>
 <div class="page">
-  <h1>Manducat · art direction v0.2</h1>
+  <h1>Manducat · art direction v0.3</h1>
   <p class="lead">Between the worlds a great feathered Serpent flies through the dark. Souls ride on its scales — and the ones who once proved themselves play endless tournaments to amuse it. The cards are those souls.</p>
-  <p class="note">Flat vector style: thick dark outline, bright flat fills, few big shapes (a card is ~59 px wide on a phone). Inspired by Mesoamerican art — palette, stepped number plaque, feathers — but not copied from it. Colors only from the Apollo palette. Every drawing is one SVG in a 120×160 box: the same art makes the red and the blue card.</p>
+  <p class="note">Flat angular vector style: straight lines and polygons, thick dark outline, bright flat fills, few big shapes (a card is ~59 px wide on a phone). A moderate Aztec flavor — ear spools, step-frets, feathers, sun-ray halo, stepped ground — without copying Aztec pictures. Colors only from the Apollo palette. Every drawing is one SVG in a 120×160 box: the same art makes the red and the blue card.</p>
   <div class="palette" id="palette"></div>
 
   <h2>Units — red</h2>
@@ -223,11 +230,11 @@ p.lead { color: var(--stone); max-width: 760px; line-height: 1.5; margin: 6px 0;
   <div class="row" id="effects"></div>
 
   <h2>The Serpent</h2>
-  <p class="note">The great Serpent we fly on looks at the players from the top of the board, a stone face in the relief. It does nothing — it watches. When the game goes well it is calm; when a player repeats moves its eyes light up; in the final countdown it rages and wants the game over (the gem on its forehead counts the moves left).</p>
+  <p class="note">The great Serpent we fly on looks at the players from the top of the screen: a carved stone head (goggle eyes, a collar of stone petals, fangs) on a step-fret lintel, above the players. It does nothing — it watches. When the game goes well it is calm; when a player repeats moves its eyes light up; in the final countdown it rages and wants the game over (the gem on its forehead counts the moves left).</p>
   <div class="serp-states" id="serp-states"></div>
 
   <h2>Battle screen</h2>
-  <p class="note">Everything on one screen, no scrolling: a header with both players (character, score, ability, hand), the Serpent, the board. The board takes all the height that is left and keeps 3:4 cards. Switch the Serpent's mood:</p>
+  <p class="note">Everything on one screen, no scrolling: the Serpent on top, the players under it (character, score, ability, hand), the board. The board takes all the height that is left and keeps 3:4 cards. Switch the Serpent's mood:</p>
   <div class="states" id="states">
     <button data-s="calm" class="on">Calm</button>
     <button data-s="warn">Repeat banned</button>
@@ -239,8 +246,8 @@ p.lead { color: var(--stone); max-width: 760px; line-height: 1.5; margin: 6px 0;
     <div class="side-notes">
       <ol>
         <li><b>One header for both players</b>: you on the left (blue), the rival on the right (red, mirrored). Character, score + bar to 39, ability button (cooldown number or gold glow when ready), M in hand as a mini card. The player to move gets the gold outline.</li>
-        <li><b>The Serpent</b> sits on the board frame. Left of it — menu, right — the quiet-move counter (it's the Serpent who counts them).</li>
-        <li><b>The board</b> takes all the space that is left, keeping 3:4 cards: 59×79 when there is room, a little smaller in Safari — no scrolling on any phone.</li>
+        <li><b>The Serpent</b> is on top, above the players: a carved head on a step-fret stone lintel across the screen. It takes the spare height (big on tall phones, small in Safari). On the lintel: menu on the left, the quiet-move counter on the right (the Serpent counts them).</li>
+        <li><b>The board</b> is right under the players and takes the height it can, keeping 3:4 cards: 59×79 when there is room, a little smaller in Safari — no scrolling on any phone.</li>
         <li><b>Repeat banned</b>: the Serpent's eyes glow amber and the banned cell is outlined in red.</li>
         <li><b>Final countdown</b>: the eyes burn red, fangs, the gem shows the moves left.</li>
       </ol>
@@ -302,7 +309,7 @@ function fig(el, caption) { const f = document.createElement('figure'); f.append
 const pal = ['#172038','#253a5e','#3c5e8b','#4f8fba','#73bed3','#a4dddb','#19332d','#25562e','#468232','#75a743','#a8ca58','#d0da91','#4d2b32','#7a4841','#ad7757','#c09473','#d7b594','#e7d5b3','#341c27','#602c2c','#884b2b','#be772b','#de9e41','#e8c170','#241527','#411d31','#752438','#a53030','#cf573c','#da863e','#1e1d39','#402751','#7a367b','#a23e8c','#c65197','#df84a5','#090a14','#10141f','#151d28','#202e37','#394a50','#577277','#819796','#a8b5b2','#c7cfcc','#ebede9'];
 document.getElementById('palette').innerHTML = pal.map(c => `<i style="background:${c}" title="${c}"></i>`).join('');
 
-const UNITS = [['1', 'Frog — poison-dart frog'], ['2', 'Priestess'], ['3', 'Mask — a soul from beyond'], ['5', 'Leopard — sly, fat-cheeked'], ['8', 'Sky eagle'], ['M', 'Manducat — the devourer']];
+const UNITS = [['1', 'Frog — poison-dart frog'], ['2', 'Priestess'], ['3', 'Mask — a soul from beyond'], ['5', 'Jaguar — sly, heavy-jowled'], ['8', 'Sky eagle'], ['M', 'Manducat — the devourer']];
 for (const team of ['red', 'blue']) {
   const row = document.getElementById(team);
   for (const [v, name] of UNITS) row.appendChild(fig(card(v, team), `<b>${v}</b> · ${name}`));
@@ -348,6 +355,13 @@ function buildScreen(scr, state) {
   scr.innerHTML = `
 <div class="stars"></div>${BG_SERPENT}
 <div class="statusbar"><span>9:41</span><span>▮▮▮ ◔</span></div>
+<div class="serpent-zone">
+  <div class="lintel"></div>
+  <div class="menu-btn">≡</div>
+  ${A.serpent(state, cd)}
+  <div class="quiet ${state === 'rage' ? 'hot' : ''}">QUIET<br><b>${state === 'rage' ? '15' : state === 'warn' ? '9' : '3'}</b>/15</div>
+  ${state === 'calm' ? '' : `<div class="serpent-msg">${state === 'warn' ? 'the Serpent frowns: no repeats' : 'final countdown · 7 moves'}</div>`}
+</div>
 <div class="header">
   <div class="pl me active">
     <div class="portrait">${A.icon('bless')}</div>
@@ -362,14 +376,7 @@ function buildScreen(scr, state) {
     <div class="row2"><div class="bar"><i style="width:${17 / 39 * 100}%"></i></div><div class="hand"><div class="slot"></div></div></div>
   </div>
 </div>
-<div class="stage"><div class="board-wrap">
-<div class="serpent-row">
-  <div class="menu-btn">≡</div>
-  <div class="serpent-msg">${state === 'warn' ? 'the Serpent frowns: no repeats' : state === 'rage' ? 'final countdown · 7 moves' : ''}</div>
-  ${A.serpent(state, cd)}
-  <div class="quiet ${state === 'rage' ? 'hot' : ''}">QUIET<br><b>${state === 'rage' ? '15' : state === 'warn' ? '9' : '3'}</b>/15</div>
-</div>
-<div class="board-frame"><div class="board"></div></div></div></div>
+<div class="stage"><div class="board-frame"><div class="board"></div></div></div>
 <div class="homebar"></div>`;
   const B = scr.querySelector('.board');
   const b = () => card('back');

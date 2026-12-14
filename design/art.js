@@ -1,10 +1,10 @@
-// Manducat card art — flat "glyph" vector style, Apollo palette only.
+// Manducat card art — flat angular vector style, Apollo palette only.
 // Every piece is drawn in a 120×160 box (the 3:4 card). Team colors are passed in, so the
 // same drawing gives the red and the blue card. Plain JS on purpose: the mockup loads it
 // as a script, the game can later import it as a module (window.MANDUCAT_ART).
 //
-// v0.2: less detail (thicker lines, fewer and bigger shapes — the card is ~59 px wide on a phone),
-// inspired by Mesoamerican art but not copied from it; 2 = Priestess, 3 = Mask; 5 = sly leopard.
+// v0.3: angular — straight lines and polygons, sharp joins; a moderate Aztec flavor (ear spools,
+// step-frets, sun-ray halo, stepped ground) with the low detail of v0.2. 2 = Priestess, 3 = Mask.
 (function () {
   'use strict';
 
@@ -14,7 +14,7 @@
     night0: '#090a14', night1: '#10141f', night2: '#172038', night3: '#1e1d39',
     ochreD: '#884b2b', ochre: '#be772b', gold: '#de9e41', goldL: '#e8c170',
     bone: '#e7d5b3', boneL: '#ebede9', stone: '#c7cfcc', stoneM: '#a8b5b2', stoneD: '#819796', stoneDD: '#577277', slate: '#394a50', slateD: '#202e37',
-    skinD: '#7a4841', skin: '#ad7757', skinL: '#c09473',
+    skinD: '#7a4841', skin: '#ad7757', skinL: '#c09473', terra: '#884b2b',
     jadeDD: '#19332d', jadeD: '#25562e', jade: '#468232', jadeL: '#75a743', lime: '#a8ca58',
     aqua: '#73bed3', aquaL: '#a4dddb',
     plumD: '#402751', plum: '#7a367b', plumL: '#a23e8c', pink: '#df84a5',
@@ -30,18 +30,27 @@
   };
 
   const O = C.ink;
-  const INK = `stroke="${O}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+  const INK = `stroke="${O}" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="4" stroke-linecap="square"`;
 
   // ---- helpers --------------------------------------------------------------------------
-  /** A feather: a leaf from (x,y) pointing at `ang` degrees (0 = up, + = clockwise). */
+  /** Points of a regular polygon (rot in degrees, 0 = a vertex straight up). */
+  function ngon(cx, cy, r, n, rot = 0) {
+    const p = [];
+    for (let i = 0; i < n; i++) {
+      const a = (rot + i * 360 / n) * Math.PI / 180;
+      p.push((cx + Math.sin(a) * r).toFixed(1) + ',' + (cy - Math.cos(a) * r).toFixed(1));
+    }
+    return p.join(' ');
+  }
+  const poly = (pts, fill, extra = '') => `<polygon points="${pts}" fill="${fill}" ${extra}/>`;
+
+  /** An angular feather from (x,y) pointing at `ang` degrees (0 = up), with a chevron tip band. */
   function feather(x, y, ang, len, w, fill, tip) {
-    const L = len, W = w;
-    const body = `M0,0 C${W},${-L * 0.3} ${W},${-L * 0.8} 0,${-L} C${-W},${-L * 0.8} ${-W},${-L * 0.3} 0,0 Z`;
-    const tipP = `M${-W * 0.93},${-L * 0.66} C${-W * 0.5},${-L * 0.6} ${W * 0.5},${-L * 0.6} ${W * 0.93},${-L * 0.66} C${W * 0.85},${-L * 0.84} ${W * 0.4},${-L * 0.95} 0,${-L} C${-W * 0.4},${-L * 0.95} ${-W * 0.85},${-L * 0.84} ${-W * 0.93},${-L * 0.66} Z`;
-    return `<g transform="translate(${x},${y}) rotate(${ang})">` +
-      `<path d="${body}" fill="${fill}"/>` +
-      (tip ? `<path d="${tipP}" fill="${tip}" stroke-width="2"/>` : '') +
-      `</g>`;
+    const L = len, W = w, f = (n) => n.toFixed(1);
+    const body = `0,0 ${f(W)},${f(-L * 0.3)} ${f(W * 0.7)},${f(-L * 0.82)} 0,${f(-L)} ${f(-W * 0.7)},${f(-L * 0.82)} ${f(-W)},${f(-L * 0.3)}`;
+    const tipP = `${f(W * 0.79)},${f(-L * 0.66)} ${f(W * 0.7)},${f(-L * 0.82)} 0,${f(-L)} ${f(-W * 0.7)},${f(-L * 0.82)} ${f(-W * 0.79)},${f(-L * 0.66)} 0,${f(-L * 0.56)}`;
+    return `<g transform="translate(${x},${y}) rotate(${ang})">` + poly(body, fill) +
+      (tip ? poly(tipP, tip, 'stroke-width="2.2"') : '') + `</g>`;
   }
 
   /** A fan of feathers around (x,y) from angle a0 to a1. */
@@ -55,138 +64,141 @@
     return s;
   }
 
-  /** A thick outlined limb/toe: dark stroke under a colored stroke, with a round tip. */
+  /** A thick outlined limb/toe (square ends) with a diamond tip. */
   function limb(d, w, col, tipXY) {
-    let s = `<path d="${d}" fill="none" stroke="${O}" stroke-width="${w + 5.6}" stroke-linecap="round" stroke-linejoin="round"/>` +
-      `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    if (tipXY) s += `<circle cx="${tipXY[0]}" cy="${tipXY[1]}" r="${w * 0.66}" fill="${col}" stroke="${O}" stroke-width="2.4"/>`;
+    let s = `<path d="${d}" fill="none" stroke="${O}" stroke-width="${w + 5.6}" stroke-linecap="square" stroke-linejoin="miter"/>` +
+      `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="square" stroke-linejoin="miter"/>`;
+    if (tipXY) s += poly(ngon(tipXY[0], tipXY[1], w * 0.85, 4), col, `stroke="${O}" stroke-width="2.4"`);
     return s;
   }
 
   const mirror = (cx, inner) => `<g transform="translate(${2 * cx},0) scale(-1,1)">${inner}</g>`;
+  /** An ear spool: gold octagon with a team / jade core. */
+  const spool = (x, y, r, core) => poly(ngon(x, y, r, 8, 22.5), C.gold, 'stroke-width="2.4"') + poly(ngon(x, y, r * 0.42, 4), core, 'stroke-width="1.8"');
 
-  // ---- card background: team plate + one soft halo disc ----------------------------------
+  // ---- card background: team plate, sun-ray halo, stepped ground --------------------------
   function background(t, cx = 64, cy = 90) {
+    let rays = '';
+    for (let i = 0; i < 8; i++) rays += `<polygon points="${cx - 7},${cy - 50} ${cx},${cy - 63} ${cx + 7},${cy - 50}" transform="rotate(${i * 45 + 22.5} ${cx} ${cy})" fill="${t.halo}"/>`;
     return `<defs><radialGradient id="bg-${t.id}" cx="0.53" cy="0.55" r="0.75">` +
       `<stop offset="0" stop-color="${t.bg1}"/><stop offset="1" stop-color="${t.bg0}"/></radialGradient></defs>` +
       `<rect width="120" height="160" fill="url(#bg-${t.id})"/>` +
-      `<circle cx="${cx}" cy="${cy}" r="48" fill="${t.halo}" opacity="0.5"/>` +
-      `<circle cx="${cx}" cy="${cy}" r="56" fill="none" stroke="${t.halo}" stroke-width="3" opacity="0.8"/>`;
+      rays +
+      poly(ngon(cx, cy, 48, 16, 11.25), t.halo, 'opacity="0.55"') +
+      poly(ngon(cx, cy, 48, 16, 11.25), 'none', `stroke="${t.halo}" stroke-width="2.4"`) +
+      poly('0,160 0,151 16,151 16,145 30,145 30,139 90,139 90,145 104,145 104,151 120,151 120,160', t.bg0, `stroke="${t.halo}" stroke-width="2"`);
   }
 
   // ---- 1 · Frog — the poison-dart frog, team-colored skin -------------------------------
   function frog(t) {
     const body = t.A, light = t.AL, dark = t.AD;
-    const leftHalf =
-      `<path d="M42,108 C24,100 8,116 12,132 C15,144 32,146 46,138 Z" fill="${body}"/>` +
-      limb('M24,142 L10,152', 4.6, body, [10, 152]) +
-      limb('M28,143 L24,157', 4.6, body, [24, 157]) +
-      limb('M52,126 L47,146', 6.4, body) +
-      limb('M47,146 L39,154', 4, body, [39, 154]) +
-      limb('M47,146 L52,157', 4, body, [52, 157]);
-    return `<g ${INK}>` +
-      leftHalf + mirror(64, leftHalf) +
-      `<ellipse cx="64" cy="116" rx="30" ry="27" fill="${body}"/>` +
-      `<ellipse cx="64" cy="124" rx="16" ry="15" fill="${C.goldL}" stroke-width="2.4"/>` +
-      `<path d="M55,122 L64,129 L73,122" fill="none" stroke="${dark}" stroke-width="3"/>` +
-      `<path d="M26,97 C24,77 40,66 64,66 C88,66 104,77 102,97 C96,107 82,111 64,111 C46,111 32,107 26,97 Z" fill="${body}"/>` +
-      `<path d="M42,80 Q64,72 86,80" fill="none" stroke="${light}" stroke-width="4"/>` +
-      `<circle cx="42" cy="71" r="13" fill="${body}"/><circle cx="86" cy="71" r="13" fill="${body}"/>` +
-      `<circle cx="42" cy="71" r="8.8" fill="${O}" stroke="${C.goldL}" stroke-width="2.2"/>` +
-      `<circle cx="86" cy="71" r="8.8" fill="${O}" stroke="${C.goldL}" stroke-width="2.2"/>` +
-      `<circle cx="39" cy="67.5" r="3" fill="${C.boneL}" stroke="none"/><circle cx="83" cy="67.5" r="3" fill="${C.boneL}" stroke="none"/>` +
-      `<circle cx="52" cy="91" r="4" fill="${O}" stroke="none"/><circle cx="79" cy="89" r="3.4" fill="${O}" stroke="none"/>` +
-      `<circle cx="88" cy="107" r="3.4" fill="${O}" stroke="none"/>` +
-      `<path d="M38,98 Q64,108 90,98" fill="none"/>` +
+    const half =
+      poly('44,106 22,98 8,120 14,140 46,140', body) +
+      limb('M22,141 L9,152', 5, body, [9, 152]) + limb('M28,143 L23,156', 5, body, [23, 156]) +
+      limb('M52,124 L46,145', 6.4, body) + limb('M46,145 L37,153', 4.4, body, [37, 153]) + limb('M46,145 L52,156', 4.4, body, [52, 156]);
+    const eye = poly(ngon(42, 71, 13.5, 8, 22.5), body) +
+      poly(ngon(42, 71, 9, 8, 22.5), O, `stroke="${C.goldL}" stroke-width="2.4"`) +
+      poly(ngon(39, 67.5, 3.2, 4), C.boneL, 'stroke="none"');
+    return `<g ${INK}>` + half + mirror(64, half) +
+      poly('36,104 92,104 98,124 86,143 42,143 30,124', body) +
+      poly('52,112 76,112 81,126 72,139 56,139 47,126', C.goldL, 'stroke-width="2.4"') +
+      `<polyline points="55,119 64,126 73,119" fill="none" stroke="${dark}" stroke-width="3"/>` +
+      `<polyline points="55,128 64,135 73,128" fill="none" stroke="${dark}" stroke-width="3"/>` +
+      poly('26,96 34,77 50,68 78,68 94,77 102,96 88,109 40,109', body) +
+      `<polyline points="44,83 64,77 84,83" fill="none" stroke="${light}" stroke-width="4"/>` +
+      eye + mirror(64, eye) +
+      poly(ngon(52, 92, 4.4, 4), O, 'stroke="none"') + poly(ngon(78, 90, 3.8, 4), O, 'stroke="none"') + poly(ngon(88, 108, 3.6, 4), O, 'stroke="none"') +
+      `<polyline points="38,98 52,104 76,104 90,98" fill="none"/>` +
       `</g>`;
   }
 
-  // ---- 2 · Priestess — a soul of a woman: crescent diadem, war paint, team cloak ---------
+  // ---- 2 · Priestess — feathers, step-fret band, ear spools, war paint, pectoral ---------
   function priestess(t) {
     const cx = 66;
-    const eye = `<path d="M49.5,84 Q57,78 64,84 Q57,88.5 49.5,84 Z" fill="${C.boneL}" stroke-width="2"/>` +
-      `<circle cx="57.2" cy="83.6" r="2.9" fill="${O}" stroke="none"/>` +
-      `<path d="M49,77 Q56,73.5 63,76" fill="none" stroke-width="2.6"/>` +
-      `<circle cx="44.5" cy="96" r="3.4" fill="${C.gold}" stroke-width="2"/>` +
-      `<path d="M44.5,100 C41.5,106 43,112 44.5,115 C46,112 47.5,106 44.5,100 Z" fill="${t.T}" stroke-width="2"/>`;
+    const eye = poly('49.5,84 56,79.5 63.5,83 57,87.5', C.boneL, 'stroke-width="2"') +
+      poly(ngon(57, 83.5, 2.9, 4), O, 'stroke="none"') +
+      `<polyline points="49,78 56,75 63,77" fill="none" stroke-width="2.6"/>` +
+      spool(44, 94, 5.6, t.A) +
+      poly('41.5,100 46.5,100 46,110 44,114 42,110', t.T, 'stroke-width="2"');
     return `<g ${INK}>` +
-      // hair, back
-      `<path d="M36,58 C24,86 26,118 20,150 L112,150 C106,118 108,86 96,58 Z" fill="${O}"/>` +
-      // neck
-      `<path d="M56,104 L76,104 L78,128 L54,128 Z" fill="${C.skin}"/>` +
-      // cloak in the team color + gold torc
-      `<path d="M8,160 C12,136 32,126 52,123 L80,123 C100,126 120,136 124,160 Z" fill="${t.A}"/>` +
-      `<path d="M30,136 C34,150 36,156 36,160 M102,136 C98,150 96,156 96,160" fill="none" stroke="${t.AD}" stroke-width="4"/>` +
-      limb('M45,127 Q66,143 87,127', 4.4, C.gold) +
-      `<circle cx="66" cy="139" r="5.2" fill="${t.T}" stroke-width="2.4"/>` +
-      // face
-      `<path d="M44,76 C44,56 54,48 66,48 C78,48 88,56 88,76 C88,98 78,114 66,114 C54,114 44,98 44,76 Z" fill="${C.skinL}"/>` +
-      `<path d="M45.2,78.5 L86.8,78.5 L86.2,88.5 L45.8,88.5 Z" fill="${t.A}" stroke="none" opacity="0.95"/>` +
-      // hair front
-      `<path d="M41,82 C37,54 51,39 66,39 C81,39 95,54 91,82 C87,64 79,58 66,58 C53,58 45,64 41,82 Z" fill="${O}"/>` +
+      fan(cx, 60, -64, 64, 5, 50, 8.5, [t.A, C.goldL, t.AL, C.goldL, t.A], [t.T, C.ochreD, t.T, C.ochreD, t.T]) +
+      poly('34,60 24,100 20,150 112,150 108,100 98,60', O) +
+      poly('56,104 76,104 78,128 54,128', C.skin) +
+      poly('8,160 14,138 36,127 54,123 78,123 96,127 118,138 124,160', t.A) +
+      poly('42,125 90,125 90,131 82,131 82,137 74,137 74,145 58,145 58,137 50,137 50,131 42,131', C.gold) +
+      poly(ngon(66, 134, 4.8, 4), C.jadeL, 'stroke-width="2"') +
+      poly('46,64 52,54 66,50 80,54 86,64 86,88 79,103 66,114 53,103 46,88', C.skinL) +
+      poly('46.6,78 85.4,78 85.4,88 46.6,88', t.A, 'stroke="none"') +
+      poly('42,86 40,62 48,48 66,43 84,48 92,62 90,86 84,68 66,61 48,68', O) +
       eye + mirror(cx, eye) +
-      `<path d="M66.5,87 L64.5,97 Q66.5,99 69,97" fill="none" stroke="${C.skinD}" stroke-width="2"/>` +
-      `<path d="M59.5,104.5 Q66,101 72.5,104.5 Q66,109.5 59.5,104.5 Z" fill="${C.blood}" stroke-width="2"/>` +
-      // crescent diadem
-      `<path d="M50,40 C52,58 80,58 82,40 C76,50 56,50 50,40 Z" fill="${C.goldL}"/>` +
-      `<circle cx="66" cy="56" r="4" fill="${t.AL}" stroke-width="2.2"/>` +
+      `<polyline points="66.5,87 64.5,97 69,97" fill="none" stroke="${C.skinD}" stroke-width="2"/>` +
+      poly('60,104.5 66,101.5 72,104.5 66,108.5', C.blood, 'stroke-width="2"') +
+      poly('42,57 90,57 90,67 42,67', C.gold) +
+      `<path d="M45,67 V62 H51 V57 M87,67 V62 H81 V57" fill="none" stroke="${C.ochreD}" stroke-width="2.6"/>` +
+      poly('66,51 73.5,62 66,73 58.5,62', t.AL, 'stroke-width="2.4"') +
       `</g>`;
   }
 
-  // ---- 3 · Mask — a pale mask floating in a hood of the team-colored dark -----------------
+  // ---- 3 · Mask — a pale stone mask in a hood of the team-colored dark -------------------
   function mask(t) {
     const cx = 64;
-    const eye = `<path d="M44,81 C47,71 58,70 62,79 C59,87 49,89 44,81 Z" fill="${O}" stroke-width="2.4"/>` +
-      `<circle cx="53" cy="80" r="3.2" fill="${t.T}" stroke="none"/>` +
-      `<path d="M52,89 L49,114" fill="none" stroke="${t.A}" stroke-width="4"/>`;
+    const eye = poly('45,80 52,73 62,77 58,86 48,86', O, 'stroke-width="2.4"') +
+      poly(ngon(53.5, 79.5, 3.6, 4), t.T, 'stroke="none"') +
+      `<path d="M52,90 V100 H48 V116" fill="none" stroke="${t.A}" stroke-width="4"/>`;
+    const ear = spool(39, 90, 6, C.jadeL);
     return `<defs><radialGradient id="eyeglow-${t.id}"><stop offset="0" stop-color="${t.T}" stop-opacity=".9"/><stop offset="1" stop-color="${t.T}" stop-opacity="0"/></radialGradient></defs>` +
       `<g ${INK}>` +
-      // hood / shroud
-      `<path d="M18,154 C16,124 26,100 24,78 C22,52 40,30 64,28 C88,30 106,52 104,78 C102,100 112,124 110,154 C102,144 96,156 87,146 C80,156 72,146 64,156 C56,146 48,156 41,146 C32,156 26,144 18,154 Z" fill="${t.AD}"/>` +
-      `<path d="M34,136 C30,104 36,72 64,60 C92,72 98,104 94,136 Z" fill="${C.night0}" stroke="none"/>` +
-      `<path d="M30,60 C36,46 48,38 60,36" fill="none" stroke="${t.AL}" stroke-width="3.4"/>` +
-      // the mask
+      poly('18,154 22,96 30,58 46,36 64,28 82,36 98,58 106,96 110,154 101,146 92,154 83,146 74,154 64,146 54,154 45,146 36,154 27,146', t.AD) +
+      poly('34,140 36,92 46,66 64,57 82,66 92,92 94,140', C.night0, 'stroke="none"') +
+      `<polyline points="30,62 40,46 54,38" fill="none" stroke="${t.AL}" stroke-width="3.4"/>` +
+      ear + mirror(cx, ear) +
       `<circle cx="53" cy="80" r="11" fill="url(#eyeglow-${t.id})" stroke="none"/><circle cx="75" cy="80" r="11" fill="url(#eyeglow-${t.id})" stroke="none"/>` +
-      `<path d="M40,76 C40,56 51,46 64,46 C77,46 88,56 88,76 C88,104 78,124 64,130 C50,124 40,104 40,76 Z" fill="${C.bone}"/>` +
-      `<path d="M78,52 C86,62 88,84 82,104 C78,114 72,122 66,127 C76,116 82,96 80,76 C80,66 79,58 78,52 Z" fill="${C.stoneM}" stroke="none"/>` +
+      poly('42,62 52,49 76,49 86,62 86,92 78,114 64,128 50,114 42,92', C.bone) +
+      poly('76,49 86,62 86,92 78,114 64,128 74,110 79,90 79,62', C.stoneM, 'stroke="none"') +
+      poly('42,62 52,49 76,49 86,62 86,92 78,114 64,128 50,114 42,92', 'none') +
       eye + mirror(cx, eye) +
-      `<circle cx="64" cy="61" r="4" fill="${t.A}" stroke-width="2.4"/>` +
-      `<path d="M58,114 Q64,117 70,114" fill="none" stroke-width="2.8"/>` +
-      `<path d="M73,47 L69,57 L73,63" fill="none" stroke-width="2.2"/>` +
+      poly('56,66 56,61 60,61 60,57 68,57 68,61 72,61 72,66', t.A, 'stroke-width="2.2"') +
+      `<polyline points="57,116 64,119 71,116" fill="none" stroke-width="2.8"/>` +
+      `<polyline points="73,49 70,56 74,61" fill="none" stroke-width="2.2"/>` +
       `</g>`;
   }
 
-  // ---- 5 · Leopard — a fat-cheeked, sly big cat, three-quarter view ----------------------
-  function leopard(t) {
+  // ---- 5 · Jaguar — a heavy-jowled big cat with a sly sideways look --------------------
+  function jaguar(t) {
+    const spot = (x, y, r) => poly(ngon(x, y, r, 4), O, 'stroke="none"');
     return `<g ${INK}>` +
-      // ears (far one on the right, near one on the left)
-      `<path d="M84,54 C90,32 108,32 110,58 Z" fill="${C.gold}"/><path d="M90,52 C94,40 104,40 105,55 Z" fill="${C.skinD}" stroke-width="2.2"/>` +
-      `<path d="M28,66 C22,42 40,34 54,48 Z" fill="${C.gold}"/><path d="M32,60 C30,46 41,42 48,50 Z" fill="${C.skinD}" stroke-width="2.2"/>` +
-      // head: wide, heavy cheeks
-      `<path d="M18,98 C14,70 34,46 64,45 C92,44 112,62 110,88 C112,100 116,112 110,124 C104,138 88,148 70,149 C48,150 26,142 16,128 C10,118 12,106 18,98 Z" fill="${C.gold}"/>` +
-      // far side of the face in the team color (split coloring, like the reference)
-      `<path d="M84,47 C100,52 112,68 110,88 C112,100 116,112 110,124 C104,138 88,148 72,149 C84,128 86,104 80,84 C78,70 80,56 84,47 Z" fill="${t.A}" stroke-width="2.4"/>` +
-      // rosettes (few, big)
-      `<circle cx="64" cy="60" r="5" fill="none" stroke-width="3"/><circle cx="48" cy="58" r="3.2" fill="${O}" stroke="none"/>` +
-      `<circle cx="34" cy="76" r="3.6" fill="${O}" stroke="none"/><circle cx="24" cy="96" r="3.4" fill="${O}" stroke="none"/>` +
-      `<path d="M92,56 L96,64 M100,60 L103,68" fill="none" stroke-width="3"/>` +
-      // the white jaw: fluffy cheeks + muzzle in one shape
-      `<path d="M14,106 L24,110 L16,117 L27,121 L20,129 L33,131 L31,140 C44,147 58,147 70,145 C83,147 96,143 104,135 L100,129 L111,125 L104,119 L113,113 C108,104 98,100 90,104 C86,99 66,99 60,105 C50,99 30,99 14,106 Z" fill="${C.bone}"/>` +
-      `<path d="M74.5,114 C70,121 64,124 58,122 M74.5,114 C79,121 86,122 92,118" fill="none" stroke-width="2.6"/>` +
-      // eyes: half-closed, sly
-      `<path d="M30,88 C35,79 52,77 61,84 C56,93 40,95 30,88 Z" fill="${C.lime}"/>` +
-      `<ellipse cx="48" cy="87" rx="2" ry="4.4" fill="${O}" stroke="none"/>` +
-      `<path d="M28,89 C34,78 52,75 63,84 L61,86 C52,82 40,83 30,90 Z" fill="${C.ochre}"/>` +
-      `<path d="M82,82 C86,76 97,75 103,80 C100,86 90,88 82,82 Z" fill="${C.lime}"/>` +
-      `<ellipse cx="93" cy="81.6" rx="1.6" ry="3.4" fill="${O}" stroke="none"/>` +
-      `<path d="M80,82 C85,74 98,73 105,79 L103,81 C97,78 88,78 82,84 Z" fill="${C.ochre}"/>` +
-      `<path d="M30,74 C38,68 50,68 58,73 M84,71 C90,67 98,67 104,70" fill="none" stroke-width="3.2"/>` +
-      // nose + smirk
-      `<path d="M65,104 C70,100 79,100 84,104 C83,109 78,113 74.5,114 C71,113 66,109 65,104 Z" fill="${C.skinD}"/>` +
-      `<path d="M66,130 C72,134 80,133 88,126" fill="none" stroke-width="2.6"/>` +
-      `<path d="M83,129 L85,135 L87.5,127.5 Z" fill="${C.boneL}" stroke-width="2"/>` +
+      // ears
+      poly('22,66 25,33 50,50', C.gold) + poly('28,58 29.5,42 43,52', C.skinD, 'stroke-width="2.2"') +
+      poly('84,48 104,27 110,58', C.gold) + poly('90,48 102,36 105,54', C.skinD, 'stroke-width="2.2"') +
+      // head
+      poly('14,92 22,62 44,46 72,42 98,46 112,62 114,86 120,106 112,126 96,142 72,150 44,148 20,138 8,118', C.gold) +
+      poly('98,46 112,62 114,86 120,106 112,126 96,142 102,118 104,92 104,66', C.ochre, 'stroke="none"') +
+      poly('14,92 22,62 44,46 72,42 98,46 112,62 114,86 120,106 112,126 96,142 72,150 44,148 20,138 8,118', 'none') +
+      // forehead marks and spots
+      poly('59,44 66,44 62.5,57', O, 'stroke="none"') + poly('71,43 78,44 74,55', O, 'stroke="none"') + poly('49,48 55,47 53.5,57', O, 'stroke="none"') +
+      poly(ngon(38, 64, 4.6, 4), 'none', 'stroke-width="2.6"') + spot(97, 60, 3.4) + spot(107, 92, 3.2) + spot(24, 84, 3.2) + spot(66, 66, 3) + spot(110, 72, 2.8) +
+      // jowls with fur tufts
+      poly('8,116 16,110 12,103 24,104 22,97 36,102 52,110 62,104 86,100 102,102 104,95 110,104 120,104 116,112 120,118 112,124 104,136 88,144 70,148 46,146 24,138 14,129 8,129 12,122', C.bone) +
+      // nose and the smirk
+      poly('71,99 91,99 85,109 77,109', C.skinD) +
+      `<polyline points="81,109 81,115" fill="none" stroke-width="2.8"/>` +
+      `<polyline points="62,116 72,121 81,115 92,119 102,109" fill="none" stroke-width="2.8"/>` +
+      poly('90,118.5 93,127 96,117', C.boneL, 'stroke-width="2"') +
+      // eyes: half-closed, looking sideways at you
+      poly('30,86 38,78 54,77 60,84 52,90 36,91', C.lime) +
+      poly('39,79 41,85 39,91 37,85', O, 'stroke="none"') +
+      poly('28,87 37,76 55,75 63,84 54,81 37,82', C.ochre) +
+      poly('84,79 90,73 102,73 107,78 101,84 89,84', C.lime) +
+      poly('89,75 90.6,79.5 89,84 87.4,79.5', O, 'stroke="none"') +
+      poly('82,79 89,71 103,71 109,78 101,77 89,78', C.ochre) +
+      `<polyline points="28,71 44,66 60,71" fill="none" stroke-width="3.4"/>` +
+      `<polyline points="82,67 96,64 108,69" fill="none" stroke-width="3.4"/>` +
+      // team war paint under the near eye
+      poly('24,95 42,93 35,100', t.A, 'stroke-width="2.2"') +
       // whiskers
-      `<path d="M54,119 L28,118 M55,124 L32,130 M96,118 L114,115" fill="none" stroke-width="1.8"/>` +
+      `<path d="M60,121 L28,119 M60,126 L32,134 M100,117 L120,113" fill="none" stroke-width="1.8"/>` +
+      // ear spool on the near ear
+      spool(23, 70, 5.4, t.A) +
       `</g>`;
   }
 
@@ -200,115 +212,126 @@
       fan(cx, 120, 156, 204, 3, 40, 10, [t.A, C.goldL, t.AL], [t.T]) +
       wing + mirror(cx, wing) +
       limb('M57,128 L52,140', 4.2, C.gold, [52, 140]) + limb('M71,128 L76,140', 4.2, C.gold, [76, 140]) +
-      `<ellipse cx="${cx}" cy="108" rx="17" ry="24" fill="${C.gold}"/>` +
-      `<path d="M56,104 L64,110 L72,104 M56,114 L64,120 L72,114" fill="none" stroke="${C.ochreD}" stroke-width="2.6"/>` +
+      poly('54,86 74,86 81,104 78,124 64,134 50,124 47,104', C.gold) +
+      `<polyline points="56,104 64,110 72,104" fill="none" stroke="${C.ochreD}" stroke-width="2.6"/>` +
+      `<polyline points="56,114 64,120 72,114" fill="none" stroke="${C.ochreD}" stroke-width="2.6"/>` +
       fan(58, 50, -70, -18, 3, 30, 7, [t.A, t.AL], [t.T]) +
-      `<path d="M50,96 C46,72 50,52 62,44 C74,36 90,40 90,56 C90,70 80,80 78,96 Z" fill="${C.goldL}"/>` +
-      `<path d="M84,46 C99,43 107,54 104,69 C99,63 92,62 85,63 Z" fill="${C.gold}"/>` +
-      `<path d="M66,43 L86,45" fill="none" stroke-width="4"/>` +
-      `<circle cx="78" cy="51.5" r="4.6" fill="${t.T}" stroke-width="2.2"/><circle cx="78.8" cy="51.5" r="2.1" fill="${O}" stroke="none"/>` +
+      poly('50,96 47,72 52,54 62,43 76,38 88,44 91,56 86,70 79,80 78,96', C.goldL) +
+      poly('84,45 99,44 107,54 104,69 98,62 86,63', C.gold) +
+      `<polyline points="66,43 86,45" fill="none" stroke-width="4"/>` +
+      poly(ngon(78, 51.5, 5, 8, 22.5), t.T, 'stroke-width="2.2"') + poly(ngon(78.8, 51.5, 2.3, 4), O, 'stroke="none"') +
       `</g>`;
   }
 
-  // ---- M · Manducat — the devourer: a skull in a team-colored flame -----------------------
+  // ---- M · Manducat — the devourer: a cracked skull in a team-colored flame --------------
   function skull(t) {
     const cx = 64;
-    const flame = (s) => `M64,${14 + s} C70,30 82,26 84,${40 + s} C92,30 100,40 98,${56 + s} C108,52 110,66 104,80 L24,80 C18,66 20,52 30,${56 + s} C28,40 36,30 44,${40 + s} C46,26 58,30 64,${14 + s} Z`;
-    const socket = `<path d="M37,82 C39,71 56,70 60,83 C58,94 46,97 40,91 Z" fill="${O}"/>` +
-      `<circle cx="50" cy="84" r="5" fill="${t.T}" stroke="none"/><circle cx="50" cy="84" r="2" fill="${C.boneL}" stroke="none"/>`;
+    const flame = '24,84 20,56 32,64 33,36 46,50 52,20 64,38 76,20 82,50 95,36 96,64 108,56 104,84';
+    const side = poly('38,80 44,72 56,72 62,82 56,94 44,94', O) +
+      poly(ngon(50, 83, 5.4, 4), t.T, 'stroke="none"') + poly(ngon(50, 83, 2.2, 4), C.boneL, 'stroke="none"') +
+      spool(24, 100, 7.4, C.jadeL);
     return `<g ${INK}>` +
-      `<path d="${flame(0)}" fill="${t.A}"/>` +
-      `<path d="${flame(14)}" fill="${t.AL}" stroke-width="2.4" transform="translate(64 80) scale(.72) translate(-64 -80)"/>` +
-      // cranium
-      `<path d="M28,86 C28,58 44,42 64,42 C84,42 100,58 100,86 C100,100 94,108 88,112 L86,122 L42,122 L40,112 C34,108 28,100 28,86 Z" fill="${C.bone}"/>` +
-      `<path d="M88,64 C95,74 95,92 86,104" fill="none" stroke="${C.stoneD}" stroke-width="3.4"/>` +
-      `<path d="M66,43 L61,56 L67,63 L63,70" fill="none" stroke-width="2.4"/>` +
-      socket + mirror(cx, socket) +
-      `<path d="M64,93 L57.5,105 Q64,109 70.5,105 Z" fill="${O}"/>` +
-      // jaw with big teeth
-      `<path d="M41,110 L87,110 L84,132 C77,141 51,141 44,132 Z" fill="${C.bone}"/>` +
-      `<path d="M43,121 L85,121 M54,112 L54,130 M64,112 L64,131 M74,112 L74,130" fill="none" stroke-width="2.4"/>` +
+      poly(flame, t.A) + poly(flame, t.AL, 'stroke-width="2.6" transform="translate(64 84) scale(.68) translate(-64 -84)"') +
+      poly('28,92 30,66 42,48 56,42 72,42 86,48 98,66 100,92 92,106 88,120 40,120 36,106', C.bone) +
+      poly('86,48 98,66 100,92 92,106 90,92 92,70', C.stoneM, 'stroke="none"') +
+      poly('28,92 30,66 42,48 56,42 72,42 86,48 98,66 100,92 92,106 88,120 40,120 36,106', 'none') +
+      `<polyline points="80,45 76,55 81,61" fill="none" stroke-width="2.4"/>` +
+      poly(ngon(64, 57, 6.4, 4), t.A, 'stroke-width="2.4"') +
+      side + mirror(cx, side) +
+      poly('64,94 57,106 71,106', O) +
+      poly('40,110 88,110 86,130 78,138 50,138 42,130', C.bone) +
+      `<path d="M42,121 H86 M54,112 V136 M64,112 V137 M74,112 V136" fill="none" stroke-width="2.4"/>` +
       `</g>`;
   }
 
-  // ---- G · Gold — a calm sun coin (neutral, +3 points) ----------------------------------
+  // ---- G · Gold — the sun (neutral, +3 points) ------------------------------------------
   function sun() {
     const cx = 64, cy = 86;
-    let rays = '';
+    let rays = '', blocks = '';
     for (let i = 0; i < 12; i++) {
-      const R = i % 2 ? 48 : 56;
-      rays += `<path d="M${cx - 9},${cy - 32} L${cx},${cy - R} L${cx + 9},${cy - 32} Z" transform="rotate(${i * 30} ${cx} ${cy})" fill="${i % 2 ? C.goldL : C.gold}"/>`;
+      const R = i % 2 ? 48 : 57;
+      rays += `<polygon points="${cx - 9},${cy - 32} ${cx},${cy - R} ${cx + 9},${cy - 32}" transform="rotate(${i * 30} ${cx} ${cy})" fill="${i % 2 ? C.goldL : C.gold}"/>`;
     }
+    for (let i = 0; i < 8; i++) blocks += `<rect x="${cx - 3.5}" y="${cy - 32}" width="7" height="6" transform="rotate(${i * 45 + 22.5} ${cx} ${cy})" fill="${C.goldL}" stroke-width="2"/>`;
+    const eye = poly('50,82 55,79 60,82 55,85', O, 'stroke="none"') + poly(ngon(50, 93, 3, 4), C.orange, 'stroke="none"');
     return `<g ${INK}>` + rays +
-      `<circle cx="${cx}" cy="${cy}" r="34" fill="${C.gold}"/>` +
-      `<circle cx="${cx}" cy="${cy}" r="26" fill="${C.goldL}" stroke="${C.ochre}" stroke-width="3"/>` +
-      `<path d="M50,82 Q55,77 60,82 M68,82 Q73,77 78,82" fill="none" stroke-width="3"/>` +
-      `<path d="M53,94 Q64,103 75,94" fill="none" stroke-width="3"/>` +
-      `<circle cx="49" cy="92" r="3" fill="${C.orange}" stroke="none" opacity=".8"/><circle cx="79" cy="92" r="3" fill="${C.orange}" stroke="none" opacity=".8"/>` +
+      poly(ngon(cx, cy, 35, 16, 11.25), C.gold) + blocks +
+      poly(ngon(cx, cy, 24, 16, 11.25), C.goldL, `stroke="${C.ochre}" stroke-width="3"`) +
+      eye + mirror(cx, eye) +
+      `<path d="M49,75 L60,76.5 M68,76.5 L79,75" fill="none" stroke-width="2.6"/>` +
+      poly('64,82 60.5,93 67.5,93', C.gold, 'stroke-width="2"') +
+      poly('55,97 73,97 69,104 59,104', O, 'stroke-width="2"') +
       `</g>`;
   }
 
   // ---- Card back — a scale of the great Serpent -----------------------------------------
   function back() {
-    return `<defs><pattern id="scales" width="30" height="20" patternUnits="userSpaceOnUse">` +
-      `<rect width="30" height="20" fill="${C.jadeDD}"/>` +
-      `<path d="M0,0 Q15,24 30,0" fill="${C.jadeD}" stroke="${C.jade}" stroke-width="2"/>` +
-      `<path d="M-15,10 Q0,34 15,10 M15,10 Q30,34 45,10" fill="${C.jadeD}" stroke="${C.jade}" stroke-width="2"/>` +
+    return `<defs><pattern id="scales" width="24" height="16" patternUnits="userSpaceOnUse">` +
+      `<rect width="24" height="16" fill="${C.jadeDD}"/>` +
+      `<polygon points="0,0 12,10 24,0 24,6 12,16 0,6" fill="${C.jadeD}" stroke="${C.jade}" stroke-width="2" stroke-linejoin="miter"/>` +
       `</pattern>` +
       `<radialGradient id="back-glow" cx="0.5" cy="0.5" r="0.6"><stop offset="0" stop-color="${C.jadeDD}" stop-opacity="0"/><stop offset="1" stop-color="${C.night0}" stop-opacity="0.7"/></radialGradient></defs>` +
       `<rect width="120" height="160" fill="url(#scales)"/>` +
       `<rect width="120" height="160" fill="${C.night0}" opacity="0.3"/>` +
       `<rect width="120" height="160" fill="url(#back-glow)"/>` +
       `<g ${INK}>` +
-      `<path d="M60,50 L84,80 L60,110 L36,80 Z" fill="${C.jadeDD}" stroke="${C.gold}" stroke-width="3.6"/>` +
-      `<path d="M47,80 Q60,67 73,80 Q60,93 47,80 Z" fill="${C.goldL}" stroke="none"/>` +
-      `<ellipse cx="60" cy="80" rx="2.6" ry="8" fill="${O}" stroke="none"/>` +
+      poly('60,50 84,80 60,110 36,80', C.jadeDD, `stroke="${C.gold}" stroke-width="3.6"`) +
+      poly('46,80 60,69 74,80 60,91', C.goldL, 'stroke="none"') +
+      poly('60,71 62.4,80 60,89 57.6,80', O, 'stroke="none"') +
       `</g>`;
   }
 
-  // ---- The Serpent — a stone face in the board frame -------------------------------------
+  // ---- The Serpent — a carved stone head (Teotihuacan-like), above the players ----------
   // state: 'calm' (all is well), 'warn' (a repeat was banned), 'rage' (the final countdown).
-  // Drawn in a 260×120 box; its chin is the top edge of the board frame.
+  // Drawn in a 300×180 box: goggle eyes, a collar of stone petals, fangs, a forehead gem.
   function serpent(state = 'calm', countdown = '') {
     const S = { light: C.stoneD, mid: C.stoneDD, dark: C.slate, deep: C.slateD };
     const lit = state !== 'calm';
-    const eyeFill = state === 'calm' ? S.deep : state === 'warn' ? C.gold : C.red;
     const glow = lit ? 'filter="url(#sglow)"' : '';
-    const brow = state === 'rage' ? 'M34,30 C58,34 82,44 100,58' : state === 'warn' ? 'M36,38 C58,34 82,40 98,50' : 'M38,42 C58,34 82,36 96,46';
-    const eye = `<path d="M46,52 C56,40 84,42 98,58 C86,66 58,66 46,52 Z" fill="${eyeFill}" ${glow}/>` +
-      `<path d="M46,52 C56,40 84,42 98,58 C86,66 58,66 46,52 Z" fill="none"/>` +
-      `<ellipse cx="74" cy="54" rx="${state === 'rage' ? 1.8 : 2.8}" ry="8.5" fill="${state === 'calm' ? S.dark : O}" stroke="none"/>` +
-      (state === 'calm' ? `<path d="M46,52 C58,46 84,46 98,58" fill="none" stroke="${S.dark}" stroke-width="2.4"/>` : '') +
-      `<path d="${brow}" fill="none" stroke="${O}" stroke-width="${state === 'rage' ? 7.5 : 6}"/>` +
-      `<path d="M14,34 L2,26 L6,48 Z" fill="${S.dark}"/>`;
-    const cracks = `<path d="M104,14 L110,26 L104,34 M44,72 L56,78 L54,88" fill="none" stroke="${state === 'rage' ? C.red : O}" stroke-width="${state === 'rage' ? 2.8 : 2}" ${state === 'rage' ? 'filter="url(#sglow)"' : ''}/>`;
-    const jaw = 'M30,64 C60,86 100,104 130,108 C160,104 200,86 230,64';
-    const mouth = state === 'rage'
-      ? `<path d="${jaw} C206,96 166,122 130,124 C94,122 54,96 30,64 Z" fill="${C.blood}"/>` +
-        `<path d="M108,104 L112,134 L120,108 Z M152,104 L148,134 L140,108 Z" fill="${C.boneL}" stroke-width="2.4"/>` +
-        `<path d="M130,118 L130,132 M130,132 L123,140 M130,132 L137,140" fill="none" stroke="${C.red}" stroke-width="3.4"/>`
-      : `<path d="${jaw}" fill="none" stroke-width="3.2"/>`;
-    const gemFill = state === 'calm' ? S.deep : state === 'warn' ? C.gold : C.red;
-    return `<svg class="serpent-face" viewBox="0 0 260 142" xmlns="http://www.w3.org/2000/svg">` +
-      `<defs><filter id="sglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>` +
+    const eyeFill = state === 'calm' ? S.deep : state === 'warn' ? C.gold : C.red;
+    const brow = state === 'rage' ? '84,54 136,70 132,81 88,65' : state === 'warn' ? '86,58 134,63 131,74 89,69' : '86,62 134,62 130,72 90,72';
+    let petals = '';
+    for (let i = 0; i < 13; i++) {
+      const a = -108 + i * 18;
+      petals += `<g transform="translate(150 104) rotate(${a}) translate(0 -46)">` +
+        poly('0,0 13,-16 10,-44 0,-54 -10,-44 -13,-16', i % 2 ? C.skin : C.terra) +
+        poly('-10,-44 0,-34 10,-44 0,-54', i % 2 ? C.terra : C.skinD, 'stroke-width="2"') + `</g>`;
+    }
+    const eye = poly(ngon(112, 92, 17, 8, 22.5), S.dark) +
+      poly(ngon(112, 92, 10.5, 8, 22.5), eyeFill, glow) +
+      poly(ngon(112, 92, 10.5, 8, 22.5), 'none') +
+      poly(`112,${state === 'rage' ? 83 : 84} ${state === 'rage' ? 113.6 : 114.6},92 112,${state === 'rage' ? 101 : 100} ${state === 'rage' ? 110.4 : 109.4},92`, state === 'calm' ? S.dark : O, 'stroke="none"') +
+      poly(brow, S.dark, 'stroke-width="3"') +
+      `<path d="M78,74 H90 V86" fill="none" stroke="${S.dark}" stroke-width="3"/>` +
+      poly(ngon(70, 112, 9, 8, 22.5), S.mid) + poly(ngon(70, 112, 4, 4), S.dark, 'stroke-width="2"') +
+      poly('100,126 113,126 106,162', C.boneL, 'stroke-width="2.6"');
+    let teeth = '';
+    for (let i = 0; i < 6; i++) teeth += `<rect x="${116 + i * 12}" y="126" width="8" height="7" fill="${C.boneL}" stroke-width="2"/>`;
+    const mouthFill = state === 'rage' ? C.blood : state === 'warn' ? C.ink2 : S.deep;
+    return `<svg class="serpent-face" viewBox="0 0 300 180" xmlns="http://www.w3.org/2000/svg">` +
+      `<defs><filter id="sglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>` +
       `<linearGradient id="stoneG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${S.light}"/><stop offset="1" stop-color="${S.mid}"/></linearGradient></defs>` +
-      `<g ${INK}>` +
-      // head: an arrowhead, wide at the back, the snout pointing at the player
-      `<path d="M14,32 C50,6 210,6 246,32 C252,50 240,64 222,76 L162,112 C148,121 112,121 98,112 L38,76 C20,64 8,50 14,32 Z" fill="url(#stoneG)" stroke-width="3.6"/>` +
-      // big head plates
-      `<path d="M100,12 L130,34 L160,12 M130,34 L130,70 M112,88 L130,98 L148,88" fill="none" stroke="${S.dark}" stroke-width="3"/>` +
-      eye + mirror(130, eye) + cracks +
-      // nostrils near the snout
-      `<path d="M116,104 C116,98 122,97 123,102 M144,104 C144,98 138,97 137,102" fill="none" stroke-width="3.2"/>` +
-      mouth +
-      // forehead gem (shows the countdown in rage)
-      `<path d="M130,36 L143,50 L130,64 L117,50 Z" fill="${gemFill}" ${glow}/>` +
-      (state === 'rage' && countdown !== '' ? `<text x="130" y="56.5" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="17" fill="${C.ink}" stroke="none">${countdown}</text>` : '') +
+      `<g ${INK}>` + petals +
+      poly('96,52 204,52 222,72 224,118 204,148 96,148 76,118 78,72', 'url(#stoneG)', 'stroke-width="3.6"') +
+      eye + mirror(150, eye) +
+      // forehead plates + gem
+      `<path d="M120,52 V60 H180 V52" fill="none" stroke="${S.dark}" stroke-width="3"/>` +
+      poly('150,58 163,73 150,88 137,73', state === 'calm' ? S.deep : state === 'warn' ? C.gold : C.red, glow) +
+      (state === 'rage' && countdown !== '' ? `<text x="150" y="79" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="17" fill="${C.ink}" stroke="none">${countdown}</text>` : '') +
+      // snout and nostrils
+      poly('116,108 184,108 192,123 108,123', S.light) +
+      `<path d="M126,118 H134 V113 M174,118 H166 V113" fill="none" stroke-width="3"/>` +
+      // mouth, teeth
+      poly('92,126 208,126 199,142 101,142', mouthFill, state === 'rage' ? glow : '') + teeth +
+      (state === 'rage'
+        ? `<path d="M150,142 V164 M150,164 L141,175 M150,164 L159,175" fill="none" stroke="${C.red}" stroke-width="4" ${glow}/>` +
+          `<path d="M100,60 L108,70 L102,78 M196,62 L190,72 L198,80 M88,132 L94,138" fill="none" stroke="${C.red}" stroke-width="2.6" ${glow}/>`
+        : `<path d="M100,60 L108,70 L102,78 M196,62 L190,72 L198,80" fill="none" stroke-width="2"/>`) +
       `</g></svg>`;
   }
 
-  const FIGURES = { '1': frog, '2': priestess, '3': mask, '5': leopard, '8': eagle, M: skull };
-  const NAMES = { '1': 'Frog', '2': 'Priestess', '3': 'Mask', '5': 'Leopard', '8': 'Eagle', M: 'Manducat', G: 'Sun gold', back: 'Serpent scale' };
+  const FIGURES = { '1': frog, '2': priestess, '3': mask, '5': jaguar, '8': eagle, M: skull };
+  const NAMES = { '1': 'Frog', '2': 'Priestess', '3': 'Mask', '5': 'Jaguar', '8': 'Eagle', M: 'Manducat', G: 'Sun gold', back: 'Serpent scale' };
 
   /** The full art of a card as an SVG string. value: '1'|'2'|'3'|'5'|'8'|'M'|'G'|'back'; team: 'red'|'blue'. */
   function cardSVG(value, team) {
