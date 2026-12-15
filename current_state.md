@@ -17,7 +17,7 @@ See [ART_DIRECTION.md](ART_DIRECTION.md). Mockup: `design/mockup.html`, art: `de
    panels show "You" / "AI · Hard" (Blue/Red in hot-seat) as a tab, series pips, a big score, the M in hand and a
    big ability button (gold and pulsing when it can be tapped, "in N" on cooldown, "cancel" while choosing).
 7. ✅ Panels in the team colors of the cards (card background, team band; the active one lit in its color);
-   the ability button in stone, gold only when it can be tapped; the 👁 mark on peeked cards removed.
+   the ability button in stone, gold only when it can be tapped; card backs are plain Serpent scales (no diamond).
 8. ⏳ Feedback.
 9. ☐ Character portraits, menus and other screens (setup, campaign, replay) in the same style.
 

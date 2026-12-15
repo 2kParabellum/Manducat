@@ -276,6 +276,7 @@ body {
   box-shadow: inset 0 0 0 4cqw var(--frame), inset 0 0 0 5.4cqw #241527, inset 0 0 0 6.6cqw rgba(232,193,112,.75);
 }
 .card.back::after { box-shadow: inset 0 0 0 3cqw #25562e, inset 0 0 0 4.2cqw #241527; }
+.card.peek .peek-eye { position: absolute; right: 4cqw; top: 3cqw; z-index: 6; font-size: 22cqw; line-height: 1; }
 .card.peek::after { box-shadow: inset 0 0 0 4cqw var(--frame), inset 0 0 0 5.4cqw #241527; }
 .card:hover { transform: translateY(-2px); }
 .card.back:hover { filter: brightness(1.18); }

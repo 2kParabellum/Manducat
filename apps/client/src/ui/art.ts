@@ -264,12 +264,7 @@ function sun(): string {
 function back(): string {
   return `<rect width="120" height="160" fill="url(#mz-scales)"/>` +
     `<rect width="120" height="160" fill="${C.night0}" opacity="0.3"/>` +
-    `<rect width="120" height="160" fill="url(#mz-back-glow)"/>` +
-    `<g ${INK}>` +
-    poly('60,50 84,80 60,110 36,80', C.jadeDD, `stroke="${C.gold}" stroke-width="3.6"`) +
-    poly('46,80 60,69 74,80 60,91', C.goldL, 'stroke="none"') +
-    poly('60,71 62.4,80 60,89 57.6,80', O, 'stroke="none"') +
-    `</g>`;
+    `<rect width="120" height="160" fill="url(#mz-back-glow)"/>`;
 }
 
 // ---- The Serpent — a carved stone head (Teotihuacan-like), above the players ----------

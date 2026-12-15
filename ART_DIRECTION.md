@@ -100,7 +100,7 @@ So a player tells the sides apart by the whole card tint, not by a small detail.
 | **8** | **Eagle** | sky eagle with spread wings, head in profile: phoenix in red, quetzal in blue | wings, tail, crest |
 | **M** | **Manducat** | "the devourer": an angular cracked skull with big teeth and glowing sockets, jade ear spools, in a zigzag flame | the flame, the eye glow, the forehead diamond |
 | **G** | **Sun gold** | an angular sun with rays, a ring of gold blocks and a face (+3 points) | none: gold frame on dark brown |
-| back | **Serpent scale** | jade scale pattern with a gold diamond and the Serpent's eye | none: the same for everybody |
+| back | **Serpent scale** | jade scale pattern only (no center mark) | none: the same for everybody |
 
 Summoned cards (Necromancer) are the normal 3 (the Mask) with a ghostly aqua glow from below and a skull badge.
 

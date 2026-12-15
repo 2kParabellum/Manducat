@@ -273,12 +273,7 @@
       `<radialGradient id="back-glow" cx="0.5" cy="0.5" r="0.6"><stop offset="0" stop-color="${C.jadeDD}" stop-opacity="0"/><stop offset="1" stop-color="${C.night0}" stop-opacity="0.7"/></radialGradient></defs>` +
       `<rect width="120" height="160" fill="url(#scales)"/>` +
       `<rect width="120" height="160" fill="${C.night0}" opacity="0.3"/>` +
-      `<rect width="120" height="160" fill="url(#back-glow)"/>` +
-      `<g ${INK}>` +
-      poly('60,50 84,80 60,110 36,80', C.jadeDD, `stroke="${C.gold}" stroke-width="3.6"`) +
-      poly('46,80 60,69 74,80 60,91', C.goldL, 'stroke="none"') +
-      poly('60,71 62.4,80 60,89 57.6,80', O, 'stroke="none"') +
-      `</g>`;
+      `<rect width="120" height="160" fill="url(#back-glow)"/>`;
   }
 
   // ---- The Serpent — a carved stone head (Teotihuacan-like), above the players ----------

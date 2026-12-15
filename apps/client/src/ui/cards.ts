@@ -119,6 +119,6 @@ export function makePeekEl(card: CardIdentity): HTMLDivElement {
   el.className = 'card back peek ' + (gold ? 'gold-peek' : card.owner + '-peek');
   el.innerHTML = cardSVG('back') +
     `<div class="peek-art">${gold ? cardSVG('G') : cardSVG(card.value, card.owner ?? 'blue')}</div>` +
-    plaque(card.value, '', '', false);
+    plaque(card.value, '', '', false) + `<div class="peek-eye">👁</div>`;
   return el;
 }
