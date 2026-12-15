@@ -54,6 +54,7 @@ apps/
 design/             art direction work (not part of the build): art.js (card SVG art, source of ui/art.ts), mockup.html, screens/
 tools/
   sim.ts            bot tournament for balancing
+  first-move.ts     first-move advantage: bot self-play on paired deals (owners swapped), one JSON line per game
   replay.ts         a game record in the terminal; re-asks the AI at any position (--at N --think)
   inline-build.mjs  single-file build (GitHub Pages, embedded viewers)
 ```
@@ -192,5 +193,6 @@ npm run typecheck  type check all packages
 npm run sim -- --games 20 --a hard:miner --b normal:jack    bot tournament (stable model)
 npm run sim -- --games 40 --a hard:jack@b --b hard:jack@a --budget 500    model B vs model A, 0.5 s per move
 npm run sim -- --a hard:jack@b --b hard:jack@a --tune b.ability=3          tuning experiment
+npx tsx tools/first-move.ts --pairs 40 --seed 1 --budget 1000             first-move advantage (Hard self-play)
 npm run replay -- 20261210-153012-k3f9 --at 24 --think                      what the AI would play now at move 24 of a recorded game
 ```
