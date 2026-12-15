@@ -16,8 +16,10 @@ See [ART_DIRECTION.md](ART_DIRECTION.md). Mockup: `design/mockup.html`, art: `de
 6. ✅ Header v2 after playing: no caption/turn strips (the Serpent's pill speaks only for hints and moods);
    panels show "You" / "AI · Hard" (Blue/Red in hot-seat) as a tab, series pips, a big score, the M in hand and a
    big ability button (gold and pulsing when it can be tapped, "in N" on cooldown, "cancel" while choosing).
-7. ⏳ Feedback on header v2.
-8. ☐ Character portraits, menus and other screens (setup, campaign, replay) in the same style.
+7. ✅ Panels in the team colors of the cards (card background, team band; the active one lit in its color);
+   the ability button in stone, gold only when it can be tapped; the 👁 mark on peeked cards removed.
+8. ⏳ Feedback.
+9. ☐ Character portraits, menus and other screens (setup, campaign, replay) in the same style.
 
 ## AI improvement plan (in progress)
 

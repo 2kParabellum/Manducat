@@ -328,7 +328,6 @@ body {
 /* Peeked card (Scout): the soul shows through the scale */
 .card.peek .peek-art { position: absolute; inset: 0; opacity: .6; }
 .card.peek .peek-art svg { width: 100%; height: 100%; display: block; }
-.card.peek .peek-eye { position: absolute; right: 4cqw; top: 3cqw; z-index: 6; font-size: 22cqw; line-height: 1; }
 
 /* Mines, effect animations */
 .mine { font-size: 28px; opacity: .85; border-radius: 50%; padding: 6px; line-height: 1; }
@@ -619,17 +618,18 @@ code { font-family: ui-monospace, monospace; font-size: 12px; background: rgba(0
 
 .players { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 14px 6px 0; }
 .g-panel { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 9px 6px 6px; border-radius: 14px;
-  background: rgba(16,20,31,.84); box-shadow: inset 0 0 0 1.5px rgba(136,75,43,.6); transition: box-shadow .2s, background .2s; }
+  --tA: #4f8fba; --tL: #73bed3; --tD: #3c5e8b; --t0: #172038; --t1: #253a5e;
+  background: linear-gradient(160deg, var(--t1), var(--t0) 75%);
+  box-shadow: inset 0 0 0 3px var(--tD), inset 0 0 0 4.5px #241527; opacity: .82; transition: box-shadow .2s, opacity .2s; }
+.g-panel.red { --tA: #cf573c; --tL: #da863e; --tD: #a53030; --t0: #411d31; --t1: #752438; }
 .g-panel.right { order: 2; flex-direction: row-reverse; }
-.g-panel.active { background: rgba(30,29,57,.92); box-shadow: inset 0 0 0 2px #e8c170, 0 0 16px rgba(222,158,65,.5); }
+.g-panel.active { opacity: 1; box-shadow: inset 0 0 0 3px var(--tA), inset 0 0 0 4.5px #241527, inset 0 0 0 5.5px rgba(232,193,112,.75), 0 0 16px var(--tA); }
 .g-panel .who { flex: 1; min-width: 0; display: flex; justify-content: center; }
 .g-panel .pname { position: absolute; top: -8px; left: 12px; z-index: 2; display: flex; align-items: center; gap: 5px; max-width: calc(100% - 24px);
-  padding: 2px 8px; border-radius: 7px; background: #10141f; box-shadow: inset 0 0 0 1.5px currentColor;
+  padding: 2px 8px; border-radius: 7px; color: var(--tL); background: var(--t0); box-shadow: inset 0 0 0 1.5px var(--tD);
   font: 800 10.5px/1.15 system-ui; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
 .g-panel.right .pname { left: auto; right: 12px; }
-.g-panel.blue .pname { color: #73bed3; } .g-panel.red .pname { color: #da863e; }
-.g-panel.active .pname { color: #241527; background: #e8c170; box-shadow: 0 0 10px rgba(232,193,112,.6); }
-.g-panel.active .pips { color: #241527; }
+.g-panel.active .pname { color: #ebede9; background: var(--tA); box-shadow: 0 0 0 1.5px #241527, 0 0 10px var(--tA); }
 .g-panel .pips { letter-spacing: 1px; font-size: 9px; color: #e8c170; }
 .g-panel .dots::after { content: "•••"; letter-spacing: 1px; animation: dots-blink 1s steps(2) infinite; }
 @keyframes dots-blink { 50% { opacity: .25; } }
@@ -639,14 +639,13 @@ code { font-family: ui-monospace, monospace; font-size: 12px; background: rgba(0
 
 .g-panel .ability-btn { flex: none; position: relative; width: 58px; height: 62px; margin: 0; padding: 4px 0 0; border: 0; border-radius: 12px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #fff;
-  background: linear-gradient(#22233c, #151726); box-shadow: inset 0 0 0 1.5px #394a50; cursor: default; }
+  background: linear-gradient(#394a50, #202e37); box-shadow: inset 0 0 0 2px #577277, 0 0 0 2px #241527; cursor: default; }
 .g-panel .ability-btn .ic { font-size: 28px; line-height: 1; }
 .g-panel .ability-btn .cap { font: 800 9px/1 system-ui; letter-spacing: .12em; text-transform: uppercase; color: #819796; }
 .g-panel .ability-btn.none .ic { opacity: .45; filter: grayscale(1); }
 .g-panel .ability-btn.cd .ic { filter: grayscale(1) brightness(.45); }
 .g-panel .ability-btn .cdn { position: absolute; left: 0; right: 0; top: 7px; text-align: center; font: 900 24px/1 system-ui; color: #ebede9; text-shadow: 0 1px 3px #000; }
-.g-panel .ability-btn.ready { box-shadow: inset 0 0 0 1.5px #884b2b; }
-.g-panel .ability-btn.ready .cap { color: #c09473; }
+.g-panel .ability-btn.ready .cap { color: #a8b5b2; }
 .g-panel .ability-btn.usable { cursor: pointer; background: linear-gradient(#f0d38a, #de9e41 55%, #be772b); box-shadow: 0 3px 0 #7a4841, 0 0 0 2px #241527, 0 0 16px rgba(232,193,112,.75);
   animation: ability-pulse 1.4s ease-in-out infinite; }
 .g-panel .ability-btn.usable .cap { color: #241527; }
