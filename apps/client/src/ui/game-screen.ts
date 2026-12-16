@@ -495,6 +495,14 @@ export class GameScreen {
     const byWidth = (lay.clientWidth - BOARD_CHROME_H - 15) / 6;
     const cw = Math.max(28, Math.floor(Math.min(byHeight, byWidth, 100)));
     if (lay.style.getPropertyValue('--cw') !== cw + 'px') lay.style.setProperty('--cw', cw + 'px');
+    // The Serpent gets its size in pixels: iOS Safari gives an svg with height: 100% / width: auto no size here.
+    const zone = lay.querySelector<HTMLElement>('.serpent-zone');
+    const face = $('serpent').querySelector('svg');
+    if (zone && face) {
+      const h = zone.clientHeight;
+      const w = Math.round(h * 300 / 180);
+      if (face.getAttribute('height') !== String(h)) { face.setAttribute('height', String(h)); face.setAttribute('width', String(w)); }
+    }
   }
 
   /** The Serpent watches: calm; displeased at a banned repeat or when the quiet moves pile up; rage in the final countdown. */

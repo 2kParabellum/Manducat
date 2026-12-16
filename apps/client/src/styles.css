@@ -599,8 +599,8 @@ html:has(#screen-game.active), body:has(#screen-game.active) { overflow: hidden;
 .lintel { position: absolute; left: 0; right: 0; top: 50%; height: 34%; min-height: 24px; transform: translateY(-40%);
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='30'%3E%3Crect width='44' height='30' fill='%23577277'/%3E%3Cpath d='M0,24 H8 V16 H16 V8 H28 V16 H36 V24 H44' fill='none' stroke='%23394a50' stroke-width='3'/%3E%3Cpath d='M16,16 H28' stroke='%23394a50' stroke-width='3'/%3E%3C/svg%3E") repeat-x center / auto 100%;
   box-shadow: 0 -2px 0 #819796, 0 -4px 0 #241527, 0 2px 0 #394a50, 0 4px 0 #241527, 0 8px 14px rgba(0,0,0,.6); }
-.serpent { position: relative; z-index: 2; height: 100%; display: flex; justify-content: center; }
-.serpent svg { height: 100%; width: auto; display: block; filter: drop-shadow(0 6px 8px rgba(0,0,0,.6)); }
+.serpent { position: relative; z-index: 2; display: flex; justify-content: center; align-items: center; }
+.serpent svg { display: block; flex: none; filter: drop-shadow(0 6px 8px rgba(0,0,0,.6)); }
 .menu-btn { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); z-index: 5; width: 34px; height: 34px; border: 0; border-radius: 9px;
   display: grid; place-items: center; background: rgba(16,20,31,.92); box-shadow: inset 0 0 0 1.5px #884b2b; color: #e8c170; font: 900 17px system-ui; cursor: pointer; }
 .game-menu { position: absolute; left: 10px; top: calc(50% + 22px); z-index: 30; display: flex; flex-direction: column; gap: 6px;
