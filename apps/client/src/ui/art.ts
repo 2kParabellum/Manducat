@@ -261,8 +261,14 @@ function sun(): string {
 }
 
 // ---- Card back — a scale of the great Serpent -----------------------------------------
+// The scales are drawn out, not a <pattern>: iOS Safari does not paint patterns from the shared hidden defs.
+const SCALES = (() => {
+  let d = '';
+  for (let y = 0; y < 160; y += 16) for (let x = 0; x < 120; x += 24) d += `M${x},${y} ${x + 12},${y + 10} ${x + 24},${y} ${x + 24},${y + 6} ${x + 12},${y + 16} ${x},${y + 6}Z`;
+  return `<path d="${d}" fill="${C.jadeD}" stroke="${C.jade}" stroke-width="2" stroke-linejoin="miter"/>`;
+})();
 function back(): string {
-  return `<rect width="120" height="160" fill="url(#mz-scales)"/>` +
+  return `<rect width="120" height="160" fill="${C.jadeDD}"/>` + SCALES +
     `<rect width="120" height="160" fill="${C.night0}" opacity="0.3"/>` +
     `<rect width="120" height="160" fill="url(#mz-back-glow)"/>`;
 }
@@ -351,8 +357,6 @@ function artDefs(): string {
   const bg = (t: Team) => `<radialGradient id="mz-bg-${t.id}" cx="0.53" cy="0.55" r="0.75"><stop offset="0" stop-color="${t.bg1}"/><stop offset="1" stop-color="${t.bg0}"/></radialGradient>`;
   const eye = (t: Team) => `<radialGradient id="mz-eyeglow-${t.id}"><stop offset="0" stop-color="${t.T}" stop-opacity=".9"/><stop offset="1" stop-color="${t.T}" stop-opacity="0"/></radialGradient>`;
   return bg(TEAMS.red) + bg(TEAMS.blue) + bg(TEAMS.gold) + eye(TEAMS.red) + eye(TEAMS.blue) +
-    `<pattern id="mz-scales" width="24" height="16" patternUnits="userSpaceOnUse"><rect width="24" height="16" fill="${C.jadeDD}"/>` +
-    `<polygon points="0,0 12,10 24,0 24,6 12,16 0,6" fill="${C.jadeD}" stroke="${C.jade}" stroke-width="2" stroke-linejoin="miter"/></pattern>` +
     `<radialGradient id="mz-back-glow" cx="0.5" cy="0.5" r="0.6"><stop offset="0" stop-color="${C.jadeDD}" stop-opacity="0"/><stop offset="1" stop-color="${C.night0}" stop-opacity="0.7"/></radialGradient>` +
     `<filter id="mz-sglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>` +
     `<linearGradient id="mz-stoneG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.stoneD}"/><stop offset="1" stop-color="${C.stoneDD}"/></linearGradient>`;

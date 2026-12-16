@@ -583,7 +583,9 @@ code { font-family: ui-monospace, monospace; font-size: 12px; background: rgba(0
   position: relative; padding: 0; min-height: 0; height: 100vh; height: 100dvh; overflow: hidden;
   background: radial-gradient(ellipse 120% 60% at 50% 0%, #1e1d39 0%, #172038 35%, #090a14 85%);
 }
-#screen-game.active { display: block; }
+#screen-game.active { display: block; position: fixed; inset: 0; height: auto; }
+/* iOS: 100vh is taller than the visible area; lock the page under the game so it never scrolls */
+html:has(#screen-game.active), body:has(#screen-game.active) { overflow: hidden; overscroll-behavior: none; }
 #screen-game .stars { position: absolute; inset: 0; opacity: .8; pointer-events: none;
   background-image:
     radial-gradient(1.2px 1.2px at 20px 30px, #ebede9, transparent), radial-gradient(1px 1px at 90px 120px, #a4dddb, transparent),
