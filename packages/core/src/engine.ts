@@ -100,8 +100,7 @@ export function applyRaw(g: GameCore, a: Action, ctx: ApplyContext = {}): GameEv
       break;
     }
     case 'move': {
-      const was = b[a.from] as Piece;
-      const piece: Piece = was.haste ? { ...was, haste: 0 } : was;   // any move by a hasted card uses the haste up
+      const piece = b[a.from] as Piece;
       b[a.from] = null;
       ev.push({ t: 'move', p, from: a.from, to: a.to, piece });
       if (enterCell(g, p, a.to, piece, ctx, ev)) loud = true;
@@ -117,7 +116,6 @@ export function applyRaw(g: GameCore, a: Action, ctx: ApplyContext = {}): GameEv
       const att = b[a.from] as Piece, vic = b[a.to] as Piece;
       if (vic.shield) {   // the shield reflects the attack and breaks; the attacker stays in place
         b[a.to] = { ...vic, shield: 0 };
-        if (att.haste) b[a.from] = { ...att, haste: 0 };
         ev.push({ t: 'reflect', p, from: a.from, to: a.to, attacker: att, victim: vic });
         break;
       }
@@ -126,7 +124,7 @@ export function applyRaw(g: GameCore, a: Action, ctx: ApplyContext = {}): GameEv
       g.scores[p] += pts;
       bury(g, vic);
       b[a.from] = null;
-      const moved: Piece = att.haste ? { ...att, haste: 0 } : att;   // an attack uses up haste
+      const moved = att;
       ev.push({ t: 'capture', p, from: a.from, to: a.to, attacker: att, victim: vic, pts });
       if (vic.poison) {   // captured a poisoned card — dies itself (a shield doesn't help)
         b[a.to] = null;
@@ -154,9 +152,7 @@ export function applyRaw(g: GameCore, a: Action, ctx: ApplyContext = {}): GameEv
   if (g.cooldown[p] > 0) g.cooldown[p]--;
 
   // Poison, shield and stone on the opponent's pieces count down the opponent's turns;
-  // haste, curse and blessing on the player's own pieces count down their own turns
-  // (haste and blessing — not on the turn they were given)
-  const justHasted = a.type === 'ability' && a.kind === 'haste';
+  // curse and blessing on the player's own pieces count down their own turns (blessing — not on the turn it was given)
   const justBlessed = a.type === 'ability' && a.kind === 'bless' ? a.i : -1;
   for (let i = 0; i < b.length; i++) {
     const c = b[i];
@@ -164,14 +160,14 @@ export function applyRaw(g: GameCore, a: Action, ctx: ApplyContext = {}): GameEv
     if (!c.faceUp) {
       // Effects of a card the Gravedigger turned face down keep counting down
       if (c.effects) {
-        const fx = tickEffects(c.effects, p, false, false);
+        const fx = tickEffects(c.effects, p, false);
         if (fx !== c.effects) b[i] = hasEffects(fx) ? { ...c, effects: fx } : withoutEffects(c);
       }
       continue;
     }
     // Stone counts the turns of the Gargoyle's opponent, whoever owns the card
     const cc = c.stone && c.stoneBy !== p ? { ...c, stone: c.stone - 1 } : c;
-    b[i] = tickEffects(cc, p, justHasted, i === justBlessed);
+    b[i] = tickEffects(cc, p, i === justBlessed);
   }
 
   // Mines live the Miner's own turns (not counting the turn the mine was placed), then blow up on their empty cell
@@ -209,25 +205,24 @@ export function applyRaw(g: GameCore, a: Action, ctx: ApplyContext = {}): GameEv
 
 /**
  * One turn of player p for the timed effects of a card (face up, or face down with kept effects):
- * poison and shield count the opponent's turns, haste, curse and blessing the owner's own turns
- * (haste and blessing — not on the turn they were given). Returns the same object if nothing changed.
+ * poison and shield count the opponent's turns, curse and blessing the owner's own turns
+ * (blessing — not on the turn it was given). Returns the same object if nothing changed.
  */
-function tickEffects<T extends HiddenEffects>(c: T, p: Player, justHasted: boolean, justBlessed: boolean): T {
+function tickEffects<T extends HiddenEffects>(c: T, p: Player, justBlessed: boolean): T {
   if (c.owner !== p && (c.poison || c.shield)) {
     return { ...c, poison: c.poison ? c.poison - 1 : 0, shield: c.shield ? c.shield - 1 : 0 };
   }
-  if (c.owner === p && ((c.haste && !justHasted) || c.curseTurns || (c.bless && !justBlessed))) {
+  if (c.owner === p && (c.curseTurns || (c.bless && !justBlessed))) {
     const curseTurns = c.curseTurns ? c.curseTurns - 1 : 0;
     return {
-      ...c, haste: c.haste && !justHasted ? c.haste - 1 : c.haste,
-      curseTurns, curse: curseTurns > 0 ? c.curse : 0,
+      ...c, curseTurns, curse: curseTurns > 0 ? c.curse : 0,
       bless: c.bless && !justBlessed ? c.bless - 1 : c.bless,
     };
   }
   return c;
 }
 
-const hasEffects = (e: HiddenEffects): boolean => !!(e.curse || e.bless || e.poison || e.shield || e.haste);
+const hasEffects = (e: HiddenEffects): boolean => !!(e.curse || e.bless || e.poison || e.shield);
 
 function withoutEffects(c: Concealed): Concealed {
   const { effects: _, ...rest } = c;

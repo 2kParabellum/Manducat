@@ -29,7 +29,6 @@ export const W = {
   mineAdj: 0.6,       // ...plus per enemy piece next to it
   scoutCard: 0.8,     // scout: per unknown card in the area
   scoutMine: 3,       // scout: per likely mine in the area
-  haste: 0.4,         // own hasted card (a long move is still available)
   bless: 0.8,         // blessed card (+3 strength for a few turns)
   concealed: 0.6,     // a face-down card whose identity is known (scouted or concealed): share of its combat value
   countdown: 10,      // final countdown: how much being ahead on points is worth at its very end
@@ -114,7 +113,7 @@ export function evaluate(s: SimState, me: Player): number {
       continue;
     }
     open[nOpen++] = i;
-    v += (c.owner === me ? 1 : -1) * (W.power[c.value] - 0.25 * (c.curse ?? 0) + (c.haste ? W.haste : 0) + (c.bless ? W.bless : 0));
+    v += (c.owner === me ? 1 : -1) * (W.power[c.value] - 0.25 * (c.curse ?? 0) + (c.bless ? W.bless : 0));
     if (c.stone) continue;   // a stone card does not attack
     const rays = RAYS[i];
     for (let d = 0; d < 4; d++) {

@@ -36,6 +36,22 @@ export const NEIGHBORS: ReadonlyArray<readonly number[]> = Array.from({ length: 
     .map(([a, b]) => idx(a, b));
 });
 
+/** Empty cells reachable from i through empty cells (breadth-first): where the Runner's card can run. */
+export function reachable(board: ReadonlyArray<unknown>, i: number): number[] {
+  const seen = new Set<number>([i]);
+  const queue = [i];
+  const res: number[] = [];
+  for (let q = 0; q < queue.length; q++) {
+    for (const j of NEIGHBORS[queue[q]]) {
+      if (seen.has(j) || board[j] !== null) continue;
+      seen.add(j);
+      queue.push(j);
+      res.push(j);
+    }
+  }
+  return res;
+}
+
 /** The 2×2 scout area by its top-left corner. */
 export const scoutArea = (i: number): number[] => [i, i + 1, i + SIZE, i + SIZE + 1];
 

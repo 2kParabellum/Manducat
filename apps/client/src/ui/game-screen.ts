@@ -15,7 +15,7 @@ import type { SerpentMood } from './art';
 import { sameAction } from './guide';
 import type { Coach, Guide } from './guide';
 
-/** ability.first — the first chosen cell of a two-cell ability (swap). */
+/** ability.first — the first chosen cell of a two-cell ability (swap, run). */
 type Selection = { type: 'cell'; i: number } | { type: 'hand' } | { type: 'ability'; first?: number };
 
 const PEEK_MS = 3000;
@@ -259,7 +259,9 @@ export class GameScreen {
           this.selected = { type: 'ability' };
           return this.render();
         } else if (def.partners(v, p, sel.first).includes(i)) {
-          return this.submit({ type: 'ability', kind, i: Math.min(sel.first, i), j: Math.max(sel.first, i) });
+          return this.submit(def.ordered
+            ? { type: 'ability', kind, i: sel.first, j: i }
+            : { type: 'ability', kind, i: Math.min(sel.first, i), j: Math.max(sel.first, i) });
         }
         this.selected = null;
         return this.render();
@@ -469,7 +471,9 @@ export class GameScreen {
     this.renderSerpent(v);
 
     let hint = '';
-    if (sel?.type === 'ability' && sel.first !== undefined) hint = 'Now choose a neighbouring card to swap with · Esc to cancel';
+    if (sel?.type === 'ability' && sel.first !== undefined) {
+      hint = (currentAbility(v, p) === 'haste' ? 'Now choose where it runs' : 'Now choose a neighbouring card to swap with') + ' · Esc to cancel';
+    }
     else if (sel?.type === 'ability') hint = (abilityInfo(currentAbility(v, p)!).hint ?? '') + ' · Esc to cancel';
     else if (sel?.type === 'hand') hint = 'Choose an empty cell for M · Esc to cancel';
     else if (banned >= 0) hint = 'Rule of Three Repeats: the red cell is blocked this turn';

@@ -7,20 +7,19 @@ import type { IconName } from './art';
 
 export function pieceSig(c: Piece): string {
   return c.owner + c.value + 'c' + (c.curse ?? 0) + 'p' + (c.poison ?? 0) + 's' + (c.shield ?? 0) + 'k' + (c.curseTurns ?? 0) +
-    'h' + (c.haste ?? 0) + 'x' + (c.stone ?? 0) + 'b' + (c.bless ?? 0) + (c.summoned ? 'z' : '');
+    'x' + (c.stone ?? 0) + 'b' + (c.bless ?? 0) + (c.summoned ? 'z' : '');
 }
 
 /** Signature of the effects a face-down card kept (Gravedigger). */
 export const effectsSig = (e: HiddenEffects | undefined): string =>
-  e ? `:c${e.curse ?? 0}k${e.curseTurns ?? 0}b${e.bless ?? 0}p${e.poison ?? 0}s${e.shield ?? 0}h${e.haste ?? 0}` : '';
+  e ? `:c${e.curse ?? 0}k${e.curseTurns ?? 0}b${e.bless ?? 0}p${e.poison ?? 0}s${e.shield ?? 0}` : '';
 
 // Effect overlays, drawn over the art in the same 120×160 box
 const OV_CURSE = '<svg viewBox="0 0 120 160"><path d="M8,152 L18,128 L12,118 L22,106 M8,152 L28,146 L36,152 L46,144 M112,152 L102,128 L108,118 L98,106 M112,152 L92,146 L84,152 L74,144" fill="none" stroke="#a23e8c" stroke-width="3.6" stroke-linecap="square"/></svg>';
 const OV_POISON = '<svg viewBox="0 0 120 160"><path d="M0,0 H120 V7 L112,7 L107,22 L102,8 L96,8 L90,15 L84,15 L78,7 L70,7 L64,28 L58,28 L52,9 L46,9 L40,17 L34,17 L28,8 L22,8 L16,20 L10,20 L6,7 L0,7 Z" fill="#75a743" stroke="#241527" stroke-width="2"/></svg>';
-const OV_HASTE = '<svg viewBox="0 0 120 160"><path d="M4,60 H26 M2,76 H34 M6,92 H22 M3,108 H30 M118,70 H100 M116,100 H96" stroke="#a4dddb" stroke-width="3.4" stroke-linecap="square"/></svg>';
 const OV_STONE = '<svg viewBox="0 0 120 160"><path d="M70,0 L62,26 L74,44 L60,70 L68,92 M74,44 L94,52 L104,40 M60,70 L40,80 L30,104 L36,124 M68,92 L84,118 L80,160" fill="none" stroke="#241527" stroke-width="2.8"/></svg>';
 
-type TimedEffect = 'curse' | 'bless' | 'poison' | 'shield' | 'haste' | 'stone';
+type TimedEffect = 'curse' | 'bless' | 'poison' | 'shield' | 'stone';
 
 function timerRow(kind: TimedEffect, left: number, total: number): string {
   let s = `<div class="tm ${kind}">`;
@@ -57,12 +56,6 @@ function addEffects(el: HTMLDivElement, card: HiddenEffects & { stone?: number; 
     ov += '<div class="ov shield"></div>';
     badges.push('shield');
     timers.push(timerRow('shield', card.shield, T));
-  }
-  if (card.haste) {
-    el.classList.add('hasted');
-    ov += `<div class="ov">${OV_HASTE}</div>`;
-    badges.push('haste');
-    timers.push(timerRow('haste', card.haste, T));
   }
   if (card.stone) {
     el.classList.add('stoned');

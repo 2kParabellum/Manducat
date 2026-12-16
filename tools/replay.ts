@@ -36,7 +36,7 @@ function board(s: GameState): string {
     for (let c = 0; c < 6; c++) {
       const i = r * 6 + c, cell = s.board[i];
       let t = '  . ';
-      if (cell?.faceUp) t = ` ${cell.owner === 'blue' ? 'b' : 'r'}${cell.value}${cell.shield ? 's' : cell.poison ? 'p' : cell.curse ? 'c' : cell.bless ? 'b' : cell.stone ? 'x' : cell.haste ? 'h' : ' '}`;
+      if (cell?.faceUp) t = ` ${cell.owner === 'blue' ? 'b' : 'r'}${cell.value}${cell.shield ? 's' : cell.poison ? 'p' : cell.curse ? 'c' : cell.bless ? 'b' : cell.stone ? 'x' : ' '}`;
       else if (cell) t = cell.value === 'G' ? ' [G]' : ` [${cell.owner === 'blue' ? 'b' : 'r'}${cell.value}]`;
       else if (s.mines[i]) t = s.mines[i] === 3 ? '  ** ' : s.mines[i] === 1 ? '  *b' : '  *r';
       line += t.padEnd(5);
@@ -45,7 +45,7 @@ function board(s: GameState): string {
   }
   rows.push(`score blue ${s.scores.blue} : red ${s.scores.red} · hand M blue ${s.hand.blue} red ${s.hand.red} · cooldown blue ${s.cooldown.blue} red ${s.cooldown.red}` +
     ` · quiet ${s.quiet.blue}/${s.quiet.red}${s.countdown ? ` · countdown ${s.countdown}` : ''} · ${s.turn} to move`);
-  rows.push('legend: b5/r5 face-up, [b5] face-down (truth), [G] gold, *b/*r mine; suffix s shield p poison c curse b blessing x stone h haste');
+  rows.push('legend: b5/r5 face-up, [b5] face-down (truth), [G] gold, *b/*r mine; suffix s shield p poison c curse b blessing x stone');
   return rows.join('\n');
 }
 

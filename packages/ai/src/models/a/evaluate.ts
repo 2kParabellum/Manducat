@@ -46,7 +46,7 @@ export function evaluate(s: SimState, me: Player): number {
     const c = b[i];
     if (!c || !c.faceUp) continue;
     open.push(i);
-    v += (c.owner === me ? 1 : -1) * (W.power[c.value] - 0.25 * (c.curse ?? 0) + (c.haste ? W.haste : 0));
+    v += (c.owner === me ? 1 : -1) * (W.power[c.value] - 0.25 * (c.curse ?? 0));
     for (const t of attackTargets(b, i)) {
       const T = b[t] as Piece;
       let g: number;

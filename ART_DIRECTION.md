@@ -66,7 +66,7 @@ What follows from the lore for the visuals:
 | Blessing (Monk) | `#de9e41`, `#e8c170` |
 | Poison | `#75a743`, `#a8ca58` |
 | Shield | `#c7cfcc` + jade |
-| Haste | `#a4dddb` |
+| Run (Runner) | `#a4dddb` |
 | Stone (Gargoyle) | `#819796`, `#577277`, grayscale |
 
 ## Cards
@@ -114,7 +114,7 @@ Each effect = a color + a badge (top-right) + a timer bar (bottom, segments = tu
 | Blessing (Monk) | gold sun rays and a gold inner glow | **gold** plaque with the current strength + a `+3` chip |
 | Poison (Poisoner) | green drips from the top edge, green inner glow | unchanged |
 | Shield (Defender) | stone-and-jade rim inside the frame, glassy sheen | unchanged |
-| Haste (Runner) | aqua wind streaks on the sides | unchanged |
+| Run (Runner) | no lasting effect: the run is instant (the ability icon keeps the aqua wind) | — |
 | Stone (Gargoyle) | the art goes grey, cracks, grey frame | grey plaque |
 | Kept effects (Gravedigger) | the badge and timer stay on the face-down scale | — |
 

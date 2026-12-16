@@ -48,9 +48,9 @@ export const CHARACTER_INFO: Readonly<Record<CharacterId, CharacterInfo>> = {
     desc: () => 'Swaps two neighbouring cards (up/down/left/right): yours, the opponent\'s or face-down ones. Effects travel with the cards. Stone cards can\'t be swapped.',
   },
   runner: {
-    name: 'Runner', icon: '💨', verb: 'Haste',
-    hint: 'Choose your face-up card to haste',
-    desc: r => `Hastes your card for ${r.effectTurns} own turns: once, it may run any distance along a free path (mines only matter where it stops). No attack after the run. Any move or attack by the card uses the haste up.`,
+    name: 'Runner', icon: '💨', verb: 'Run',
+    hint: 'Choose your face-up card, then where it runs',
+    desc: () => 'Your face-up card runs at once to any empty cell reachable along a free path (any distance, not through cards). No attack after the run. Mines only matter in the cell where it stops.',
   },
   necromancer: {
     name: 'Necromancer', icon: '💀', verb: 'Summon',

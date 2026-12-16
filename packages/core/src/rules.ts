@@ -1,40 +1,18 @@
 // Which actions are possible in a position.
 import { ABILITIES, currentAbility } from './abilities';
-import { DIRS, NEIGHBORS, RAYS, idx, inside, rc } from './board';
+import { DIRS, RAYS, idx, inside, rc } from './board';
 import { canBeat } from './pieces';
 import type { AbilityId, Action, Cell, GameCore, Player } from './types';
 
-/**
- * Empty cells the card at i can move to: adjacent ones; a hasted card (Runner) — any empty cell
- * reachable along a free orthogonal path (mines on the way don't matter); a stone card — none.
- */
+/** Empty cells the card at i can move to: adjacent ones; a stone card — none. */
 export function moveTargets(board: readonly Cell[], i: number): number[] {
   const me = board[i];
-  if (me && me.faceUp) {
-    if (me.stone) return [];
-    if (me.haste) return reachable(board, i);
-  }
+  if (me && me.faceUp && me.stone) return [];
   const [r, c] = rc(i);
   const res: number[] = [];
   for (const [dr, dc] of DIRS) {
     const nr = r + dr, nc = c + dc;
     if (inside(nr, nc) && board[idx(nr, nc)] === null) res.push(idx(nr, nc));
-  }
-  return res;
-}
-
-/** Empty cells reachable from i through empty cells (breadth-first). */
-function reachable(board: readonly Cell[], i: number): number[] {
-  const seen = new Set<number>([i]);
-  const queue = [i];
-  const res: number[] = [];
-  for (let q = 0; q < queue.length; q++) {
-    for (const j of NEIGHBORS[queue[q]]) {
-      if (seen.has(j) || board[j] !== null) continue;
-      seen.add(j);
-      queue.push(j);
-      res.push(j);
-    }
   }
   return res;
 }
@@ -144,8 +122,8 @@ function rawActions(g: GameCore, player: Player, abilityFilter?: (kind: AbilityI
     const def = ABILITIES[kind];
     for (const i of def.targets(g, player)) {
       if (!def.partners) { acts.push({ type: 'ability', kind, i }); continue; }
-      // Two-cell abilities: each unordered pair once, i < j
-      for (const j of def.partners(g, player, i)) if (j > i) acts.push({ type: 'ability', kind, i, j });
+      // Two-cell abilities: each unordered pair once, i < j (ordered ones — from i to j — every pair)
+      for (const j of def.partners(g, player, i)) if (def.ordered || j > i) acts.push({ type: 'ability', kind, i, j });
     }
   }
   return acts;

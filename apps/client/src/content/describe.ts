@@ -73,7 +73,7 @@ export function describeEvent(e: GameEvent, view: PlayerView, name: NameFn): Eve
         msg += `turned face down: ${list}`;
       }
       else if (e.kind === 'swap') msg += `swapped ${coordName(e.i!)} and ${coordName(e.j!)}`;
-      else if (e.kind === 'haste') msg += `hasted ${e.target!.value}${where} — it may run along a free path`;
+      else if (e.kind === 'haste') msg += `${e.target!.value} ran ${coordName(e.i!)} → ${coordName(e.j!)}`;
       else if (e.kind === 'summon') msg += `summoned a 3${where}`;
       else if (e.kind === 'strike') msg += `avenged — +${plural(e.pts ?? 0, 'point')}`;
       else if (e.kind === 'stone') msg += `turned ${e.target!.owner === e.p ? 'own' : 'enemy'} ${e.target!.value}${where} to stone for ${plural(view.rules.stoneTurns, 'turn')}`;

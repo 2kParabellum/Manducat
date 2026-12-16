@@ -36,8 +36,6 @@ export interface Piece {
   readonly poison?: number;
   /** Opponent turns left on the shield. */
   readonly shield?: number;
-  /** Runner: own turns left on haste (one long move along a free path). Any move or attack by the card removes it. */
-  readonly haste?: number;
   /** Gargoyle: turns left as stone (cannot move, attack or be captured); counts the turns of the player who is not stoneBy. */
   readonly stone?: number;
   /** Who turned the card to stone (a Gargoyle may stone its own or an enemy card). */
@@ -57,7 +55,6 @@ export interface HiddenEffects {
   readonly bless?: number;
   readonly poison?: number;
   readonly shield?: number;
-  readonly haste?: number;
 }
 
 /**
@@ -188,7 +185,7 @@ export type GameEvent =
   /** by — whose mine it was; pts — points the enemy miner scored; lost — points the owner lost on their own mine. */
   | { t: 'boom'; p: Player; i: number; piece: Piece; pts: number; by: Player; lost?: number }
   /** i and target are absent if the ability is secret (scout, mine) and the opponent sees the event. */
-  /** j — second cell of a swap; pts — points the Avenger's strike added; concealed — the Gravedigger's cards turned face down. */
+  /** j — second cell of a swap, or where the Runner's card ran to; pts — points the Avenger's strike added; concealed — the Gravedigger's cards turned face down. */
   | { t: 'ability'; p: Player; kind: AbilityId; i?: number; j?: number; target?: Piece; pts?: number; concealed?: { i: number; piece: Piece }[] }
   /** The Jester's ability changed (public). */
   | { t: 'jester'; p: Player; kind: AbilityId }

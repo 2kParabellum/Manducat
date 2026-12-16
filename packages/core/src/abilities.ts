@@ -1,6 +1,6 @@
 // Characters and their abilities. To add a character: describe its ability in ABILITIES
 // (targets + apply) and add an entry to CHARACTERS. Texts and icons live in the client.
-import { BIT, CELLS, NEIGHBORS, SIZE, idx, scoutArea } from './board';
+import { BIT, CELLS, NEIGHBORS, SIZE, idx, reachable, scoutArea } from './board';
 import { enterCell } from './enter';
 import type { ApplyContext } from './enter';
 import { POWER, identityOf, keyOf } from './pieces';
@@ -15,8 +15,10 @@ export interface AbilityDef {
   readonly noTarget?: boolean;
   /** Valid targets (cell indices). For two-cell abilities — valid first cells. */
   targets(g: GameCore, p: Player): number[];
-  /** Two-cell abilities (swap): valid second cells for the first cell i. */
+  /** Two-cell abilities (swap, run): valid second cells for the first cell i. */
   partners?(g: GameCore, p: Player, i: number): number[];
+  /** Two-cell ability whose cells have an order (from i to j): every pair is an action, not only i < j. */
+  readonly ordered?: boolean;
   /**
    * Apply to cell i (and j for two-cell abilities). Mutates the state in place and appends events to ev.
    * Returns true if the turn was "loud" (something blew up).
@@ -44,13 +46,12 @@ const concealable = (g: GameCore, i: number): number[] =>
 
 /** Timed effects of a card (kept when the Gravedigger turns it face down), or undefined if it has none. */
 export function effectsOf(c: Piece): HiddenEffects | undefined {
-  if (!c.curse && !c.bless && !c.poison && !c.shield && !c.haste) return undefined;
+  if (!c.curse && !c.bless && !c.poison && !c.shield) return undefined;
   const e: { -readonly [K in keyof HiddenEffects]: HiddenEffects[K] } = { owner: c.owner };
   if (c.curse) { e.curse = c.curse; e.curseTurns = c.curseTurns; }
   if (c.bless) e.bless = c.bless;
   if (c.poison) e.poison = c.poison;
   if (c.shield) e.shield = c.shield;
-  if (c.haste) e.haste = c.haste;
   return e;
 }
 
@@ -180,12 +181,24 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDef>> = {
     },
   },
   haste: {
+    // Runner: one of your face-up cards runs at once to any empty cell reachable along a free path
+    // (no attack after the run; a mine matters only in the cell where it stops)
     id: 'haste',
     secret: false,
-    targets: (g, p) => openOf(g, p, c => !c.haste && !c.stone),
-    apply(g, p, i, ev) {
-      const target = setPiece(g, i, { haste: g.rules.effectTurns });
-      ev.push({ t: 'ability', p, kind: 'haste', i, target });
+    ordered: true,
+    targets(g, p) {
+      const res: number[] = [];
+      g.board.forEach((c, i) => {
+        if (c && c.faceUp && c.owner === p && !c.stone && NEIGHBORS[i].some(j => g.board[j] === null)) res.push(i);
+      });
+      return res;
+    },
+    partners: (g, _p, i) => reachable(g.board, i),
+    apply(g, p, i, ev, j, ctx) {
+      const piece = g.board[i] as Piece;
+      g.board[i] = null;
+      ev.push({ t: 'ability', p, kind: 'haste', i, j, target: piece });
+      return enterCell(g, p, j!, piece, ctx ?? {}, ev);
     },
   },
   summon: {
@@ -224,7 +237,7 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDef>> = {
       return res;
     },
     apply(g, p, i, ev) {
-      const target = setPiece(g, i, { stone: g.rules.stoneTurns, stoneBy: p, haste: 0 });
+      const target = setPiece(g, i, { stone: g.rules.stoneTurns, stoneBy: p });
       ev.push({ t: 'ability', p, kind: 'stone', i, target });
     },
   },

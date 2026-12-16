@@ -51,49 +51,39 @@ describe('Swapper', () => {
 });
 
 describe('Runner', () => {
-  it('a hasted card runs along a free path, not through cards', () => {
+  it('the card runs at once to any empty cell reachable along a free path, not through cards', () => {
     const g = game({ 0: P('blue', '2'), 1: P('red', '8'), 35: P('red', '1') }, 'runner');
-    applyRaw(g, { type: 'ability', kind: 'haste', i: 0 });
-    expect((g.board[0] as Piece).haste).toBe(5);
-    redPass(g);
-    const t = moveTargets(g.board, 0);
-    expect(t).toContain(6);
-    expect(t).toContain(35);       // far corner via column A and the bottom rows
-    expect(t).not.toContain(1);    // occupied
-    expect(t.length).toBe(36 - 3);  // every empty cell is reachable
+    const runs = listActions(g, 'blue').filter(a => a.type === 'ability');
+    const to = runs.map(a => (a as { j: number }).j);
+    expect(runs.every(a => a.type === 'ability' && a.i === 0)).toBe(true);
+    expect(to).toContain(6);
+    expect(to).toContain(34);      // far corner area via column A and the bottom rows
+    expect(to).not.toContain(1);   // occupied
+    expect(to.length).toBe(36 - 3); // every empty cell is reachable
+    const ev = applyRaw(g, { type: 'ability', kind: 'haste', i: 0, j: 34 });
+    expect(g.board[0]).toBeNull();
+    expect(g.board[34]).toMatchObject({ owner: 'blue', value: '2' });
+    expect(ev).toContainEqual(expect.objectContaining({ t: 'ability', kind: 'haste', i: 0, j: 34 }));
+    expect(g.quiet.blue).toBe(1);   // a run is a quiet move
   });
 
-  it('the run uses the haste up; mines only matter where it stops', () => {
+  it('mines only matter where it stops', () => {
     const g = game({ 0: P('blue', '5'), 35: P('red', '1') }, 'runner');
     g.mines[1] = BIT.red;
-    applyRaw(g, { type: 'ability', kind: 'haste', i: 0 });
-    redPass(g);
-    applyRaw(g, { type: 'move', from: 0, to: 2 });   // passes over the mine on 1
-    expect(g.board[2]).toMatchObject({ value: '5', haste: 0 });
+    applyRaw(g, { type: 'ability', kind: 'haste', i: 0, j: 2 });   // passes over the mine on 1
+    expect(g.board[2]).toMatchObject({ value: '5' });
     expect(g.mines[1]).toBe(BIT.red);
-    redPass(g);
-    expect(moveTargets(g.board, 2).sort((a, b) => a - b)).toEqual([1, 3, 8]);
+    g.turn = 'blue';
+    g.cooldown.blue = 0;
+    g.mines[3] = BIT.red;
+    applyRaw(g, { type: 'ability', kind: 'haste', i: 2, j: 3 });
+    expect(g.board[3]).toBeNull();
+    expect(g.scores.red).toBe(5);
   });
 
-  it('a normal one-cell move or an attack also removes the haste', () => {
-    const g = game({ 0: P('blue', '5'), 12: P('red', '2'), 35: P('red', '1') }, 'runner');
-    applyRaw(g, { type: 'ability', kind: 'haste', i: 0 });
-    redPass(g);
-    applyRaw(g, { type: 'attack', from: 0, to: 12 });
-    expect(g.board[12]).toMatchObject({ value: '5', haste: 0 });
-  });
-
-  it('haste lasts 5 own turns', () => {
-    const g = game({ 0: P('blue', '5'), 5: P('blue', '1'), 35: P('red', '1') }, 'runner');
-    applyRaw(g, { type: 'ability', kind: 'haste', i: 0 });
-    const left: number[] = [];
-    for (let k = 0; k < 5; k++) {
-      redPass(g);
-      left.push((g.board[0] as Piece).haste ?? 0);
-      applyRaw(g, g.board[5] ? { type: 'move', from: 5, to: 11 } : { type: 'move', from: 11, to: 5 });
-    }
-    expect(left).toEqual([5, 4, 3, 2, 1]);
-    expect((g.board[0] as Piece).haste).toBe(0);
+  it('stone cards and cards with no empty neighbour cannot run', () => {
+    const g = game({ 0: P('blue', '5', { stone: 2 }), 7: P('blue', '3'), 1: P('red', '1'), 6: P('red', '1'), 8: P('red', '2'), 13: P('red', '2'), 35: P('red', '8') }, 'runner');
+    expect(abilityTargets(g, 'blue')).toEqual([]);
   });
 });
 
