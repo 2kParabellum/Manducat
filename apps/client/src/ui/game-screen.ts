@@ -569,7 +569,7 @@ export class GameScreen {
     if (!kind) {
       btn.className = 'ability-btn none';
       btn.disabled = true;
-      html = `<span class="ic">${ch.icon}</span><span class="cap">none</span>`;
+      html = `<span class="ic">${ch.icon}</span>`;
       btn.title = `${ch.name}: no ability`;
     } else {
       const ab = abilityInfo(kind);
@@ -580,8 +580,7 @@ export class GameScreen {
       const active = mine && sel?.type === 'ability';
       btn.className = 'ability-btn' + (cd === 0 ? ' ready' : ' cd') + (usable ? ' usable' : '') + (active ? ' active' : '');
       btn.disabled = !free;
-      const cap = active ? 'cancel' : cd > 0 ? `in ${cd}` : usable ? 'tap' : free ? 'no target' : 'ready';
-      html = `<span class="ic">${ab.icon}</span>${cd > 0 ? `<span class="cdn">${cd}</span>` : ''}<span class="cap">${cap}</span>`;
+      html = `<span class="ic">${ab.icon}</span>${cd > 0 ? `<span class="cdn">${cd}</span>` : ''}<span class="cap">${ab.verb ?? ab.name}</span>`;
       btn.title = `${ch.name} · ${ab.name}: ${ab.desc(v.rules)}` + (cd > 0 ? ` (ready in ${plural(cd, 'turn')})` : ' (ready)');
     }
     if (btn.innerHTML !== html) btn.innerHTML = html;
