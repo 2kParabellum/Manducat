@@ -642,11 +642,11 @@ code { font-family: ui-monospace, monospace; font-size: 12px; background: rgba(0
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #fff;
   background: linear-gradient(#394a50, #202e37); box-shadow: inset 0 0 0 2px #577277, 0 0 0 2px #241527; cursor: default; }
 .g-panel .ability-btn .ic { font-size: 28px; line-height: 1; }
-.g-panel .ability-btn .cap { font: 800 9px/1 system-ui; letter-spacing: .12em; text-transform: uppercase; color: #819796; }
+.g-panel .ability-btn .cap { font: 800 10px/1 system-ui; letter-spacing: .06em; text-transform: uppercase; color: #ebede9; white-space: nowrap; }
+.g-panel .ability-btn.cd .cap { color: #a8b5b2; }
 .g-panel .ability-btn.none .ic { opacity: .45; filter: grayscale(1); }
 .g-panel .ability-btn.cd .ic { filter: grayscale(1) brightness(.45); }
 .g-panel .ability-btn .cdn { position: absolute; left: 0; right: 0; top: 7px; text-align: center; font: 900 24px/1 system-ui; color: #ebede9; text-shadow: 0 1px 3px #000; }
-.g-panel .ability-btn.ready .cap { color: #a8b5b2; }
 .g-panel .ability-btn.usable { cursor: pointer; background: linear-gradient(#f0d38a, #de9e41 55%, #be772b); box-shadow: 0 3px 0 #7a4841, 0 0 0 2px #241527, 0 0 16px rgba(232,193,112,.75);
   animation: ability-pulse 1.4s ease-in-out infinite; }
 .g-panel .ability-btn.usable .cap { color: #241527; }
