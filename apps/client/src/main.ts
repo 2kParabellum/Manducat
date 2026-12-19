@@ -14,6 +14,8 @@ import { loadProfile, resetCampaign, saveProfile, unlockAll } from './meta/profi
 import { loadSettings, saveSettings } from './meta/settings';
 import { loadGithub, saveGithub } from './meta/github';
 import { initPwa } from './meta/pwa';
+import { initNative } from './meta/native';
+import { restoreStorage } from './meta/storage';
 import type { CharChoice, Settings } from './meta/settings';
 import { CampaignScreen } from './ui/campaign-screen';
 import { DeckScreen } from './ui/deck-screen';
@@ -23,6 +25,9 @@ import { installArtDefs } from './ui/art';
 import { $, askConfirm, initDialogs, showScreen, showToast } from './ui/dom';
 import { fillRules, initSetupScreen, isSeries, openSetup } from './ui/setup';
 import type { GameMode } from './ui/setup';
+
+// Store apps: bring back saved data iOS may have cleared from the WebView before anything reads it.
+await restoreStorage();
 
 const settings = loadSettings();
 const profile = loadProfile();
@@ -97,7 +102,8 @@ function stopMatch(): void {
 
 // ---------- game / series result ----------
 
-interface ResultButton { label: string; primary?: boolean; onClick: () => void }
+/** back: the Android back button presses this one. */
+interface ResultButton { label: string; primary?: boolean; back?: boolean; onClick: () => void }
 
 function showResult(e: GameEnd): void {
   const m = match!;
@@ -153,20 +159,20 @@ function showResult(e: GameEnd): void {
   const buttons: ResultButton[] = [];
   const exit = ctx.kind === 'quick' ? toMenu : openCampaign;
   if (ctx.kind === 'tutorial') {
-    buttons.push({ label: 'To the campaign', primary: true, onClick: openCampaign });
+    buttons.push({ label: 'To the campaign', primary: true, back: true, onClick: openCampaign });
     buttons.push({ label: 'Replay tutorial', onClick: startTutorial });
   } else if (!over) {
     buttons.push({ label: 'Next game', primary: true, onClick: () => match?.next() });
-    buttons.push({ label: 'Leave series', onClick: () => askConfirm('Leave the series? It will be lost.', exit) });
+    buttons.push({ label: 'Leave series', back: true, onClick: () => askConfirm('Leave the series? It will be lost.', exit) });
   } else if (ctx.kind === 'campaign') {
-    if (won) buttons.push({ label: 'Continue', primary: true, onClick: openCampaign });
+    if (won) buttons.push({ label: 'Continue', primary: true, back: true, onClick: openCampaign });
     else {
       buttons.push({ label: 'Retry', primary: true, onClick: () => startLevel(ctx.level) });
-      buttons.push({ label: 'Campaign map', onClick: openCampaign });
+      buttons.push({ label: 'Campaign map', back: true, onClick: openCampaign });
     }
   } else {
     buttons.push({ label: 'Play again', primary: true, onClick: startQuick });
-    buttons.push({ label: 'Menu', onClick: toMenu });
+    buttons.push({ label: 'Menu', back: true, onClick: toMenu });
   }
   buttons.push({ label: 'Watch replay', onClick: () => watchReplay(e) });
   const box = $('victory-buttons');
@@ -175,6 +181,7 @@ function showResult(e: GameEnd): void {
     const el = document.createElement('button');
     el.className = 'btn' + (b.primary ? ' primary' : '');
     el.textContent = b.label;
+    if (b.back) el.dataset.back = '';
     el.onclick = b.onClick;
     box.appendChild(el);
   }
@@ -275,6 +282,7 @@ function init(): void {
   initModelPicker();
   initGithubForm();
   initPwa();
+  initNative();
   syncPending();   // finished games not uploaded yet (played offline or before a token was set)
 
   $('btn-campaign').onclick = openCampaign;

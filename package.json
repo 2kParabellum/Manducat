@@ -16,7 +16,10 @@
     "replay": "tsx tools/replay.ts",
     "check": "npm run typecheck && npm test",
     "build:single": "npm run build && node tools/inline-build.mjs",
-    "pages": "npm run build && node tools/inline-build.mjs index.html"
+    "pages": "npm run build && node tools/inline-build.mjs index.html",
+    "cap:sync": "npm run cap:sync -w @manducat/client",
+    "cap:assets": "npm run cap:assets -w @manducat/client",
+    "apk": "npm run apk -w @manducat/client"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

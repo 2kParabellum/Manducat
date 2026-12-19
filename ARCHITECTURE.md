@@ -49,8 +49,13 @@ apps/
   client/test/       tests for client content (the tutorial script is legal and complete)
     src/meta/        settings, the player profile (unlocked characters, deck, campaign progress),
                      history.ts (game records in localStorage), github.ts (game records in a GitHub repo)
-                     pwa.ts (service worker registration, persistent storage, the "Install app" button)
+                     storage.ts (localStorage + a file copy of every key in the store apps, restored on start),
+                     pwa.ts (service worker registration, persistent storage, the "Install app" button),
+                     native.ts (store apps: system bars, Android back button, splash, haptics; no-ops on the web)
     public/          copied as is into the build: manifest.webmanifest, sw.js (offline cache), icons/ (made by tools/make-icons.mjs)
+    capacitor.config.ts  the store apps (Capacitor): app id, web dir, system bars, splash
+    android/, ios/   native projects (Gradle; Xcode with Swift Package Manager); the web build is copied in by `cap sync`
+    assets/          icon and splash sources for the store apps (made by tools/make-icons.mjs, cut by `npm run cap:assets`)
     src/flow/archive.ts  saves every played game, uploads finished ones to GitHub when enabled
     src/ui/history-screen.ts, replay-screen.ts  game history list and the replay viewer
 design/             art direction work (not part of the build): art.js (card SVG art, source of ui/art.ts), mockup.html, screens/
@@ -59,7 +64,8 @@ tools/
   first-move.ts     first-move advantage: bot self-play on paired deals (owners swapped), one JSON line per game
   replay.ts         a game record in the terminal; re-asks the AI at any position (--at N --think)
   inline-build.mjs  single-file build (GitHub Pages, embedded viewers) + the files of client/public next to it
-  make-icons.mjs    app icons from the game art (the Serpent's head) → client/public/icons (needs Playwright)
+  make-icons.mjs    app icons from the game art (the Serpent's head) → client/public/icons, client/assets (needs Playwright)
+.github/workflows/mobile.yml   Android debug APK (artifact) and an iOS simulator build on every push to main
 ```
 
 Dependencies go strictly one way: `client → ai → core`, `client → core`. The core knows nothing about the AI or the UI, the AI knows nothing about the UI. Browser types are not included in `core` and `ai`, so an accidental use of `window` or `document` won't compile.
@@ -184,7 +190,12 @@ The `Bot` interface stays the same for every model.
 
 **Achievements.** Listeners of events (`GameEvent`) and game results: "capture an 8 with a 1", "win by blowing up 3 mines", etc. Locally they can be counted in the client; online, on the server so they can't be faked.
 
-**Mobile app.** The client builds into plain static files with relative paths. It is a PWA already and will be wrapped with Capacitor for the App Store and Google Play (the plan is in current_state.md).
+**Mobile app.** The client builds into plain static files with relative paths: one script (`codeSplitting: false`, so the Pages build can inline it), served from GitHub Pages as a PWA and wrapped with Capacitor for the App Store and Google Play (`apps/client/android`, `apps/client/ios`; the plan is in current_state.md). The same build runs in both; `meta/native.ts` (`isNative`) switches on what only the apps have:
+- **Edge to edge.** `SystemBars` (Capacitor core) with `insetsHandling: 'native'`: the WebView draws under the system bars and `env(safe-area-inset-*)` works as in Safari, so the PWA's safe-area padding covers the apps too (old Android WebViews get native padding and zero insets instead). Light bar icons on the night sky.
+- **Android back button:** closes a dialog, else presses the active screen's `[data-back]` button (screen back buttons, the result screen's way out), opens/closes the game menu in a game, sends the app to the background from the main menu.
+- **Storage.** The client reads and writes synchronously through `meta/storage.ts`. In the apps every key is also written to a file in the app's data folder (writes of one key are chained so the last value wins); `main.ts` awaits `restoreStorage()` before reading anything, which puts back keys iOS cleared from the WebView.
+- **Haptics** on captures, mine blasts and the game result. Portrait only on phones (iPad keeps all orientations). The splash hides once the menu is drawn (3 s at most).
+- The service worker and the install button are web only.
 
 **PWA.** `public/manifest.webmanifest` (standalone, portrait, icons) and `public/sw.js`: the page is network first with a 3.5 s timeout (a new version arrives on the next online start, offline the cached copy opens), the app's other files are cache first and refreshed in the background, other sites (the GitHub API) are not touched; bump `VERSION` in `sw.js` to drop old caches. The worker is registered only by production builds over http(s) (`meta/pwa.ts`). The AI's Web Worker is inlined into the script, so games against the AI work offline. The page draws under the status bar of an installed app (`viewport-fit=cover`): screens are padded by the safe-area insets (`--sat/--sar/--sab/--sal` in `styles.css`), the game screen too, so the board is sized inside them. The Capacitor apps will not register the service worker (the app bundles its files).
 

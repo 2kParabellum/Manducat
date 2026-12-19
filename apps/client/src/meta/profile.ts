@@ -3,6 +3,7 @@
 import { CHARACTER_IDS, normalizeDeck } from '@manducat/core';
 import type { CharacterId, Deck } from '@manducat/core';
 import { CAMPAIGN, TUTORIAL_ID } from '../content/campaign';
+import { store } from './storage';
 
 export interface Profile {
   unlocked: CharacterId[];
@@ -32,7 +33,7 @@ function sanitize(p: Partial<Profile>): Profile {
 
 export function loadProfile(): Profile {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = store.get(KEY);
     if (raw) return sanitize(JSON.parse(raw));
   } catch { /* storage unavailable */ }
   return fresh();
@@ -40,7 +41,7 @@ export function loadProfile(): Profile {
 
 export function saveProfile(p: Profile): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(p));
+    store.set(KEY, JSON.stringify(p));
   } catch { /* not critical */ }
 }
 

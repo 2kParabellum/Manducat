@@ -1,0 +1,42 @@
+# Store app builds: an Android debug APK to install on a phone (Actions → this run → Artifacts),
+# and an iOS simulator build that checks the Xcode project compiles (no signing; a device or TestFlight
+# build needs an Apple Developer account).
+name: Mobile builds
+
+on:
+  push:
+    branches: [main]
+    paths: ['apps/client/**', 'packages/**', 'package-lock.json', '.github/workflows/mobile.yml']
+  workflow_dispatch:
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm run apk
+      - uses: actions/upload-artifact@v5
+        with:
+          name: manducat-debug-apk
+          path: apps/client/android/app/build/outputs/apk/debug/app-debug.apk
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build && npx cap sync ios
+        working-directory: apps/client
+        shell: bash
+      - run: >
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug
+          -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO build
+        working-directory: apps/client/ios/App

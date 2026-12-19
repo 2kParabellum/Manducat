@@ -1,6 +1,7 @@
 // Installable web app (PWA): the service worker for offline play, persistent storage, the "Install app" button.
 // public/sw.js and public/manifest.webmanifest are the other half; the store apps (Capacitor) will skip all of this.
 import { $, showInfo } from '../ui/dom';
+import { isNative } from './native';
 
 /** Chrome's install prompt event (not in the DOM typings). */
 interface InstallPromptEvent extends Event {
@@ -16,6 +17,7 @@ const isIos = (): boolean =>
   /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 export function initPwa(): void {
+  if (isNative) return;   // the store app bundles its files and is installed already
   // Production builds served over http(s) only: the dev server and a single file opened from disk are left alone.
   if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
     window.addEventListener('load', () => {

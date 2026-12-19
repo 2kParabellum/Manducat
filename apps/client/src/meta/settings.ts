@@ -2,6 +2,7 @@
 import type { CharacterId } from '@manducat/core';
 import { MODEL_IDS } from '@manducat/ai';
 import type { Difficulty, ModelId } from '@manducat/ai';
+import { store } from './storage';
 
 export type CharChoice = CharacterId | 'random';
 export type Format = 1 | 3 | 5;
@@ -23,7 +24,7 @@ const DEFAULTS: Settings = { color: 'blue', difficulty: 'normal', format: 1, cha
 
 export function loadSettings(): Settings {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = store.get(KEY);
     if (raw) {
       const s = { ...DEFAULTS, ...JSON.parse(raw) } as Settings;
       s.format = ([1, 3, 5] as const).find(f => f === Number(s.format)) ?? 1;
@@ -36,6 +37,6 @@ export function loadSettings(): Settings {
 
 export function saveSettings(s: Settings): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    store.set(KEY, JSON.stringify(s));
   } catch { /* not critical */ }
 }

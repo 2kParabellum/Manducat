@@ -1,9 +1,10 @@
 // Game records on GitHub: each game is a file games/<id>.json in a repository, written through the GitHub REST API.
 // Reading a public repository needs no token; writing needs a fine-grained personal access token with
-// "Contents: Read and write" on that one repository. The token is kept only in this browser's localStorage.
+// "Contents: Read and write" on that one repository. The token is kept only on this device (localStorage, and the app's own files in the store apps).
 import { recordToJson } from '@manducat/core';
 import type { GameRecord } from '@manducat/core';
 import { asRecord } from './history';
+import { store } from './storage';
 
 export interface GithubSettings {
   /** owner/name */
@@ -20,14 +21,14 @@ const DEFAULTS: GithubSettings = { repo: '2kParabellum/Manducat', branch: 'main'
 
 export function loadGithub(): GithubSettings {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = store.get(KEY);
     if (raw) return { ...DEFAULTS, ...JSON.parse(raw) } as GithubSettings;
   } catch { /* defaults */ }
   return { ...DEFAULTS };
 }
 
 export function saveGithub(s: GithubSettings): void {
-  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* not critical */ }
+  try { store.set(KEY, JSON.stringify(s)); } catch { /* not critical */ }
 }
 
 export const canUpload = (s: GithubSettings): boolean => !!(s.repo && s.branch && s.token);

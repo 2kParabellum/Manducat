@@ -2,6 +2,7 @@
 // An index of short summaries is kept separately, so the list opens without parsing every record.
 import { RECORD_VERSION } from '@manducat/core';
 import type { CharacterId, GameRecord, GameResult, PerPlayer } from '@manducat/core';
+import { store } from './storage';
 
 export interface GameSummary {
   id: string;
@@ -35,7 +36,7 @@ export function summarize(rec: GameRecord): GameSummary {
 /** All saved games, newest first. */
 export function listGames(): GameSummary[] {
   try {
-    const raw = localStorage.getItem(INDEX_KEY);
+    const raw = store.get(INDEX_KEY);
     return raw ? (JSON.parse(raw) as GameSummary[]) : [];
   } catch {
     return [];
@@ -43,12 +44,12 @@ export function listGames(): GameSummary[] {
 }
 
 function writeIndex(list: GameSummary[]): void {
-  localStorage.setItem(INDEX_KEY, JSON.stringify(list));
+  store.set(INDEX_KEY, JSON.stringify(list));
 }
 
 export function loadGame(id: string): GameRecord | null {
   try {
-    const raw = localStorage.getItem(RECORD_KEY(id));
+    const raw = store.get(RECORD_KEY(id));
     return raw ? (JSON.parse(raw) as GameRecord) : null;
   } catch {
     return null;
@@ -64,7 +65,7 @@ export function saveGame(rec: GameRecord): boolean {
   while (list.length > MAX_GAMES) removeRecord(list.pop()!.id);
   for (;;) {
     try {
-      localStorage.setItem(RECORD_KEY(rec.id), json);
+      store.set(RECORD_KEY(rec.id), json);
       writeIndex(list);
       return true;
     } catch {
@@ -78,7 +79,7 @@ export function saveGame(rec: GameRecord): boolean {
 }
 
 function removeRecord(id: string): void {
-  try { localStorage.removeItem(RECORD_KEY(id)); } catch { /* ignore */ }
+  try { store.remove(RECORD_KEY(id)); } catch { /* ignore */ }
 }
 
 export function deleteGame(id: string): void {

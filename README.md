@@ -19,6 +19,18 @@ After code changes rebuild it with `npm run pages` and commit `index.html` (and 
 
 The game is an installable web app (PWA): on Android Chrome "Install app" / Menu → Install app, on iPhone Safari Share → Add to Home Screen. Once opened it works offline (games against the AI, campaign, history).
 
+## Mobile apps (Android, iOS)
+
+The client is wrapped with [Capacitor](https://capacitorjs.com) (needs **Node.js 24+**): native projects in `apps/client/android` and `apps/client/ios`.
+
+- **Android APK without Android Studio:** every push to `main` builds a debug APK on GitHub Actions (Actions → Mobile builds → the run → Artifacts → `manducat-debug-apk`). Unzip it, copy `app-debug.apk` to the phone and open it (allow installing from this source).
+- `npm run cap:sync` — build the client and copy it into both native projects (after every client change).
+- `npm run apk` — a debug APK locally (needs JDK 21 and the Android SDK) → `apps/client/android/app/build/outputs/apk/debug/`.
+- `npm run android -w @manducat/client` / `npm run ios -w @manducat/client` — open the project in Android Studio / Xcode (iOS builds need a Mac).
+- `npx tsx tools/make-icons.mjs && npm run cap:assets` — redraw the icons and splash and cut every native size.
+
+App id: `com.manducat.game` (`apps/client/capacitor.config.ts`) — it can't change once the app is published.
+
 ## Development
 
 - `npm test` — tests for rules, player views, series and bots

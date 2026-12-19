@@ -15,13 +15,15 @@ Order: PWA → Capacitor apps → online play (server, invites, lobby) → store
    phone once it is on GitHub Pages.
 
 **Phase 2 — Capacitor (Android / iOS)**
-2. ☐ Capacitor in the repo (`webDir: apps/client/dist`), `android/` and `ios/` projects; `npm run cap:sync`.
-3. ☐ Native polish: portrait lock, status bar, splash, Android back button (`@capacitor/app`), haptics on moves and captures.
-4. ☐ Storage: profile, campaign progress and history from `localStorage` to `@capacitor/preferences` / files
-   (iOS may wipe WebView storage). One storage interface in `meta/`, web keeps `localStorage`.
-5. ☐ Check the Hard AI time budget in the Web Worker on slow phones.
-6. ☐ Release build: hide debug things (GitHub token, hot-seat with open cards, "Unlock everything"); icons and splash
-   with `@capacitor/assets`; privacy policy page.
+2. ✅ Capacitor 9 in `apps/client` (`capacitor.config.ts`, `android/`, `ios/` with Swift Package Manager), app id
+   `com.manducat.game`; `npm run cap:sync`, `npm run apk`; GitHub Actions builds a debug APK and an iOS simulator build.
+3. ✅ Native polish: edge to edge with light bar icons (`SystemBars`), portrait on phones, splash, Android back button,
+   haptics on captures / blasts / the result. Icons and splash from `tools/make-icons.mjs` → `npm run cap:assets`.
+4. ✅ Storage: `meta/storage.ts` mirrors every key into the app's files and restores lost keys on start.
+5. ⏳ Test on real phones: install the APK from Actions; iOS needs a Mac with Xcode (or a cloud Mac) and, for a device,
+   an Apple Developer account. Check the Hard AI time budget on a slow phone.
+6. ☐ Release build: hide debug things (GitHub token, hot-seat with open cards, "Unlock everything"); privacy policy page;
+   signing (Android upload key, iOS certificates) and release builds in CI.
 
 **Phase 3 — online play**
 7. ☐ `apps/server` (Node.js + Colyseus): `MatchRoom` keeps the `GameState`, validates with `isLegalAction`, applies

@@ -6,10 +6,25 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "cap:sync": "vite build && cap sync",
+    "cap:assets": "npx -y -p @capacitor/assets@4 capacitor-assets generate --android --ios --iconBackgroundColor '#090a14' --iconBackgroundColorDark '#090a14' --splashBackgroundColor '#090a14' --splashBackgroundColorDark '#090a14'",
+    "android": "cap open android",
+    "ios": "cap open ios",
+    "apk": "vite build && cap sync android && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/splash-screen": "^9.0.2",
     "@manducat/ai": "*",
     "@manducat/core": "*"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/ios": "^9.2.0"
   }
 }

@@ -14,6 +14,7 @@ import { installArtDefs, serpent } from './art';
 import type { SerpentMood } from './art';
 import { sameAction } from './guide';
 import type { Coach, Guide } from './guide';
+import { haptic } from '../meta/native';
 
 /** ability.first — the first chosen cell of a two-cell ability (swap, run). */
 type Selection = { type: 'cell'; i: number } | { type: 'hand' } | { type: 'ability'; first?: number };
@@ -202,13 +203,15 @@ export class GameScreen {
       if (text.toast) showToast(text.toast);
     }
     switch (e.t) {
+      case 'capture': haptic(this.isLocal(e.p) ? 'hit' : 'tap'); return 0;
       case 'flipG':
         this.vanishing = { i: e.i, card: { owner: null, value: 'G' } };
         return 900;
       case 'flipM':
         this.vanishing = { i: e.i, card: { owner: e.owner, value: 'M' } };
         return 900;
-      case 'boom': case 'mineGone': this.fx[e.i] = 'boom'; return 900;
+      case 'boom': haptic('boom'); this.fx[e.i] = 'boom'; return 900;
+      case 'mineGone': this.fx[e.i] = 'boom'; return 900;
       case 'poisonKill': this.fx[e.i] = 'poison'; return 900;
       case 'reflect': this.fx[e.to] = 'shield'; return 700;
       case 'scout': {
@@ -228,6 +231,7 @@ export class GameScreen {
   private finish(r: GameResult, view: PlayerView): void {
     const { mode, botSeat } = this.session.info;
     const title = mode === 'ai' ? (r.winner === botSeat ? 'AI wins' : 'Victory!') : `${NAMES[r.winner]} wins!`;
+    if (mode !== 'hotseat') haptic(this.isLocal(r.winner) ? 'win' : 'lose');
     this.onGameOver({ title, titleClass: r.winner, reason: describeResult(r, view, p => this.name(p)), view, result: r });
   }
 
