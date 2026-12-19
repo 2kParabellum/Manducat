@@ -13,6 +13,7 @@ import { syncPending } from './flow/archive';
 import { loadProfile, resetCampaign, saveProfile, unlockAll } from './meta/profile';
 import { loadSettings, saveSettings } from './meta/settings';
 import { loadGithub, saveGithub } from './meta/github';
+import { initPwa } from './meta/pwa';
 import type { CharChoice, Settings } from './meta/settings';
 import { CampaignScreen } from './ui/campaign-screen';
 import { DeckScreen } from './ui/deck-screen';
@@ -273,6 +274,7 @@ function init(): void {
   initSetupScreen(settings, profile, () => saveSettings(settings));
   initModelPicker();
   initGithubForm();
+  initPwa();
   syncPending();   // finished games not uploaded yet (played offline or before a token was set)
 
   $('btn-campaign').onclick = openCampaign;

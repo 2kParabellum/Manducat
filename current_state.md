@@ -1,5 +1,51 @@
 # Current State
 
+## Mobile apps and online play (in progress)
+
+Goal: the game in the App Store and Google Play, with online games against people: a public lobby and direct invites.
+The ground is ready: `core` runs anywhere, players only ever get `getPlayerView` + `redactEvents`, the UI talks to a game
+only through `GameSession`, the build uses relative paths (see ARCHITECTURE.md → How future features fit in).
+
+Order: PWA → Capacitor apps → online play (server, invites, lobby) → store release → rating, friends, push.
+
+**Phase 1 — PWA**
+1. ✅ Installable web app: manifest, icons (the Serpent's head, `tools/make-icons.mjs`), service worker (offline play),
+   safe areas for notches, an "Install app" button (Android prompt / iOS "Add to Home Screen" hint), persistent storage.
+   Checked in Chromium (offline start + a game vs the AI, notch insets simulated). ⏳ Check on a real iPhone and Android
+   phone once it is on GitHub Pages.
+
+**Phase 2 — Capacitor (Android / iOS)**
+2. ☐ Capacitor in the repo (`webDir: apps/client/dist`), `android/` and `ios/` projects; `npm run cap:sync`.
+3. ☐ Native polish: portrait lock, status bar, splash, Android back button (`@capacitor/app`), haptics on moves and captures.
+4. ☐ Storage: profile, campaign progress and history from `localStorage` to `@capacitor/preferences` / files
+   (iOS may wipe WebView storage). One storage interface in `meta/`, web keeps `localStorage`.
+5. ☐ Check the Hard AI time budget in the Web Worker on slow phones.
+6. ☐ Release build: hide debug things (GitHub token, hot-seat with open cards, "Unlock everything"); icons and splash
+   with `@capacitor/assets`; privacy policy page.
+
+**Phase 3 — online play**
+7. ☐ `apps/server` (Node.js + Colyseus): `MatchRoom` keeps the `GameState`, validates with `isLegalAction`, applies
+   `applyAction`, sends each player their own view + redacted events (the same shape as `SessionUpdate`).
+   `packages/protocol`: shared message types.
+8. ☐ `OnlineSession` in the client (`mode: 'online'`), the game screen is unchanged.
+9. ☐ Move timer (new: there is no clock in the rules) and a loss on timeout; reconnection after the app goes to
+   the background (`allowReconnection`, ~60 s).
+10. ☐ Series (Bo3/Bo5) on the server with `core/series.ts`; rematch; the server writes the `GameRecord` for both players' history.
+11. ☐ Hosting: one region (Fly.io / Railway / a VPS), `wss://`.
+12. ☐ Identity: guest accounts first (device id + nickname); later Sign in with Apple + Google (Apple requires its own
+    sign-in when another third-party one is offered).
+13. ☐ Direct invite: "Create game" → a 6-letter room code and a link `…/join/<code>`; "Invite" opens the share sheet
+    (`@capacitor/share`); Universal Links / App Links open the app in the room, without the app the link opens the web
+    version; an "Enter code" field.
+14. ☐ Lobby: open games list (Colyseus `LobbyRoom`): format, deck, creator's nickname; create an open game / join.
+    Online decks: fine to trust the client for friends' games; ranked games need unlocked characters on the server.
+
+**Phase 4 — stores**
+15. ☐ Google Play ($25 once; a new personal account needs a closed test with ~12 testers for 14 days — start early),
+    App Store ($99/year, Xcode on a Mac or a cloud build; TestFlight first).
+
+**Later:** quick match queue, rating (Elo/Glicko on the server), friends, push invites (FCM/APNs), achievements.
+
 ## Art direction (in progress)
 
 See [ART_DIRECTION.md](ART_DIRECTION.md). Mockup: `design/mockup.html`, art: `design/art.js`.

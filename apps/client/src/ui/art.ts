@@ -353,7 +353,7 @@ export const icon = (name: IconName): string => `<svg class="icon" viewBox="0 0 
 export type IconName = keyof typeof ICONS;
 
 /** Shared gradients, patterns and filters of all art (ids start with mz-). */
-function artDefs(): string {
+export function artDefs(): string {
   const bg = (t: Team) => `<radialGradient id="mz-bg-${t.id}" cx="0.53" cy="0.55" r="0.75"><stop offset="0" stop-color="${t.bg1}"/><stop offset="1" stop-color="${t.bg0}"/></radialGradient>`;
   const eye = (t: Team) => `<radialGradient id="mz-eyeglow-${t.id}"><stop offset="0" stop-color="${t.T}" stop-opacity=".9"/><stop offset="1" stop-color="${t.T}" stop-opacity="0"/></radialGradient>`;
   return bg(TEAMS.red) + bg(TEAMS.blue) + bg(TEAMS.gold) + eye(TEAMS.red) + eye(TEAMS.blue) +

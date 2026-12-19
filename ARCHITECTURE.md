@@ -49,6 +49,8 @@ apps/
   client/test/       tests for client content (the tutorial script is legal and complete)
     src/meta/        settings, the player profile (unlocked characters, deck, campaign progress),
                      history.ts (game records in localStorage), github.ts (game records in a GitHub repo)
+                     pwa.ts (service worker registration, persistent storage, the "Install app" button)
+    public/          copied as is into the build: manifest.webmanifest, sw.js (offline cache), icons/ (made by tools/make-icons.mjs)
     src/flow/archive.ts  saves every played game, uploads finished ones to GitHub when enabled
     src/ui/history-screen.ts, replay-screen.ts  game history list and the replay viewer
 design/             art direction work (not part of the build): art.js (card SVG art, source of ui/art.ts), mockup.html, screens/
@@ -56,7 +58,8 @@ tools/
   sim.ts            bot tournament for balancing
   first-move.ts     first-move advantage: bot self-play on paired deals (owners swapped), one JSON line per game
   replay.ts         a game record in the terminal; re-asks the AI at any position (--at N --think)
-  inline-build.mjs  single-file build (GitHub Pages, embedded viewers)
+  inline-build.mjs  single-file build (GitHub Pages, embedded viewers) + the files of client/public next to it
+  make-icons.mjs    app icons from the game art (the Serpent's head) → client/public/icons (needs Playwright)
 ```
 
 Dependencies go strictly one way: `client → ai → core`, `client → core`. The core knows nothing about the AI or the UI, the AI knows nothing about the UI. Browser types are not included in `core` and `ai`, so an accidental use of `window` or `document` won't compile.
@@ -181,7 +184,9 @@ The `Bot` interface stays the same for every model.
 
 **Achievements.** Listeners of events (`GameEvent`) and game results: "capture an 8 with a 1", "win by blowing up 3 mines", etc. Locally they can be counted in the client; online, on the server so they can't be faked.
 
-**Mobile app.** The client builds into plain static files with relative paths. It can then become a PWA or be wrapped with Capacitor for the App Store and Google Play.
+**Mobile app.** The client builds into plain static files with relative paths. It is a PWA already and will be wrapped with Capacitor for the App Store and Google Play (the plan is in current_state.md).
+
+**PWA.** `public/manifest.webmanifest` (standalone, portrait, icons) and `public/sw.js`: the page is network first with a 3.5 s timeout (a new version arrives on the next online start, offline the cached copy opens), the app's other files are cache first and refreshed in the background, other sites (the GitHub API) are not touched; bump `VERSION` in `sw.js` to drop old caches. The worker is registered only by production builds over http(s) (`meta/pwa.ts`). The AI's Web Worker is inlined into the script, so games against the AI work offline. The page draws under the status bar of an installed app (`viewport-fit=cover`): screens are padded by the safe-area insets (`--sat/--sar/--sab/--sal` in `styles.css`), the game screen too, so the board is sized inside them. The Capacitor apps will not register the service worker (the app bundles its files).
 
 ## Commands
 

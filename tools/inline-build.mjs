@@ -1,7 +1,8 @@
-// Builds the client into a single self-contained index.html (for embedded viewers and sharing as one file).
+// Builds the client into a single self-contained index.html (for embedded viewers and sharing as one file),
+// plus the PWA files from apps/client/public next to it (the page works without them).
 // Usage: npm run build:single  →  apps/client/dist-single/index.html
 //        npm run pages         →  index.html at the repo root (for GitHub Pages)
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 const dist = 'apps/client/dist';
@@ -16,3 +17,7 @@ if (process.argv[2]) html = html.replace('<!DOCTYPE html>', '<!DOCTYPE html>\n<!
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, html);
 console.log(`${out}: ${(html.length / 1024).toFixed(1)} KB`);
+// The files of apps/client/public (PWA manifest, service worker, icons) go next to the page: they can't be inlined.
+const extra = readdirSync(dist).filter(f => f !== 'index.html' && f !== 'assets');
+for (const f of extra) cpSync(join(dist, f), join(dirname(out), f), { recursive: true });
+console.log(`+ ${extra.join(', ')}`);

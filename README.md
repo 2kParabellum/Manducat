@@ -15,7 +15,9 @@ Build: `npm run build` → `apps/client/dist` (static files for a web server). `
 ## GitHub Pages
 
 The game is published from the root of the `main` branch: the root `index.html` is a single-file build.
-After code changes rebuild it with `npm run pages` and commit `index.html`.
+After code changes rebuild it with `npm run pages` and commit `index.html` (and the PWA files it copies next to it: `manifest.webmanifest`, `sw.js`, `icons/`).
+
+The game is an installable web app (PWA): on Android Chrome "Install app" / Menu → Install app, on iPhone Safari Share → Add to Home Screen. Once opened it works offline (games against the AI, campaign, history).
 
 ## Development
 

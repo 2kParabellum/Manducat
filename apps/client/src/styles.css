@@ -22,7 +22,9 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-.screen { display: none; min-height: 100vh; padding: 24px; }
+/* Notches and the home indicator (viewport-fit=cover, the installed app draws under the status bar); env() is 0 elsewhere */
+:root { --sat: env(safe-area-inset-top, 0px); --sar: env(safe-area-inset-right, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); }
+.screen { display: none; min-height: 100vh; padding: calc(24px + var(--sat)) calc(24px + var(--sar)) calc(24px + var(--sab)) calc(24px + var(--sal)); }
 .screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 
 /* ---------- Buttons / panels ---------- */
@@ -422,7 +424,7 @@ body {
 /* ---------- Ability toast ---------- */
 .toast {
   position: fixed;
-  top: 18px;
+  top: calc(18px + var(--sat));
   left: 50%;
   transform: translate(-50%, -20px);
   background: rgba(30, 32, 44, .96);
@@ -583,7 +585,7 @@ code { font-family: ui-monospace, monospace; font-size: 12px; background: rgba(0
   position: relative; padding: 0; min-height: 0; height: 100vh; height: 100dvh; overflow: hidden;
   background: radial-gradient(ellipse 120% 60% at 50% 0%, #1e1d39 0%, #172038 35%, #090a14 85%);
 }
-#screen-game.active { display: block; position: fixed; inset: 0; height: auto; }
+#screen-game.active { display: block; position: fixed; inset: 0; height: auto; padding: var(--sat) var(--sar) var(--sab) var(--sal); }
 /* iOS: 100vh is taller than the visible area; lock the page under the game so it never scrolls */
 html:has(#screen-game.active), body:has(#screen-game.active) { overflow: hidden; overscroll-behavior: none; }
 #screen-game .stars { position: absolute; inset: 0; opacity: .8; pointer-events: none;
