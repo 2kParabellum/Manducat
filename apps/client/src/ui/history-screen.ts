@@ -1,5 +1,5 @@
 // Game history screen: games saved on this device and games in the GitHub repository.
-// Open a game to replay it; export it as a file, upload it to GitHub, import files, open a game by its id.
+// Open a game to replay it; share or copy it as a file, upload it (or all of them) to GitHub, import files, open a game by its id.
 import { recordToJson } from '@manducat/core';
 import type { GameRecord, Player } from '@manducat/core';
 import { CHARACTER_INFO } from '../content/characters';
@@ -9,6 +9,7 @@ import { canUpload, fetchRemote, listRemote, loadGithub, uploadRecord } from '..
 import type { RemoteGame } from '../meta/github';
 import { $, askConfirm, escapeHtml, showScreen, showToast } from './dom';
 import type { ReplayScreen } from './replay-screen';
+import { uploadPending } from '../flow/archive';
 
 type Source = 'local' | 'github';
 
@@ -28,6 +29,7 @@ export class HistoryScreen {
     });
     $('btn-history-import').onclick = () => $<HTMLInputElement>('history-file').click();
     $<HTMLInputElement>('history-file').onchange = e => void this.importFiles(e.target as HTMLInputElement);
+    $('btn-history-upload-all').onclick = () => void this.uploadAll();
     $('btn-history-open').onclick = () => void this.openById();
     $<HTMLInputElement>('history-id').onkeydown = e => { if (e.key === 'Enter') void this.openById(); };
     $('history-list').addEventListener('click', e => void this.onListClick(e));
@@ -47,8 +49,12 @@ export class HistoryScreen {
 
   private renderLocal(): void {
     const games = listGames();
-    $('history-count').textContent = games.length ? `${games.length} saved` : '';
     const gh = canUpload(loadGithub());
+    const pending = games.filter(g => !g.uploaded).length;
+    $('history-count').textContent = games.length ? `${games.length} saved` : '';
+    const all = $<HTMLButtonElement>('btn-history-upload-all');
+    all.hidden = !gh || !pending;
+    if (!all.disabled) all.textContent = `☁ Upload all (${pending})`;
     $('history-list').innerHTML = games.length
       ? games.map(g => this.row(g, gh)).join('')
       : '<p class="hint">No games yet. Every game you play is saved here automatically.</p>';
@@ -78,7 +84,8 @@ export class HistoryScreen {
       </div>
       <div class="h-btns">
         <button class="btn small" data-act="open" title="Replay">▶</button>
-        <button class="btn small" data-act="export" title="Download the record (JSON)">⬇</button>
+        <button class="btn small" data-act="export" title="Share or save the record (JSON file)">⬇</button>
+        <button class="btn small" data-act="copy" title="Copy the record (JSON text)">📋</button>
         ${gh ? `<button class="btn small" data-act="upload" title="Upload to GitHub">☁</button>` : ''}
         <button class="btn small" data-act="delete" title="Delete">🗑</button>
       </div>
@@ -89,6 +96,7 @@ export class HistoryScreen {
     const list = $('history-list');
     const s = loadGithub();
     $('history-count').textContent = s.repo;
+    $('btn-history-upload-all').hidden = true;
     if (!this.remote) {
       list.innerHTML = `<p class="hint">Loading ${escapeHtml(s.repo)} / ${escapeHtml(s.folder)} (${escapeHtml(s.branch)})…</p>`;
       try {
@@ -122,7 +130,18 @@ export class HistoryScreen {
       }
       case 'export': {
         const rec = loadGame(id);
-        if (rec) download(`${rec.id}.json`, recordToJson(rec));
+        if (rec) exportFile(`${rec.id}.json`, recordToJson(rec));
+        break;
+      }
+      case 'copy': {
+        const rec = loadGame(id);
+        if (!rec) return;
+        try {
+          await navigator.clipboard.writeText(recordToJson(rec));
+          showToast(`Copied ${rec.id}`);
+        } catch (err) {
+          showToast(`Could not copy: ${(err as Error).message}`);
+        }
         break;
       }
       case 'upload': {
@@ -152,6 +171,22 @@ export class HistoryScreen {
         }
         break;
       }
+    }
+  }
+
+  /** Uploads every game of this device that is not on GitHub yet. */
+  private async uploadAll(): Promise<void> {
+    const btn = $<HTMLButtonElement>('btn-history-upload-all');
+    btn.disabled = true;
+    showToast('Uploading…');
+    try {
+      const n = await uploadPending(false, (done, total) => { btn.textContent = `☁ ${done} / ${total}`; });
+      showToast(n ? `Uploaded ${n} game${n > 1 ? 's' : ''}` : 'Nothing to upload');
+    } catch (err) {
+      showToast((err as Error).message);
+    } finally {
+      btn.disabled = false;
+      this.render();
     }
   }
 
@@ -199,13 +234,25 @@ export class HistoryScreen {
   }
 }
 
-function download(name: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+/**
+ * Gives a record to the user as a file. Where the browser can share files (iOS / Android) it opens the share sheet:
+ * "Save to Files", a messenger, AirDrop… — iOS Safari ignores a download link to a blob. Elsewhere it downloads the file.
+ * Must run inside the click handler (before any await): sharing needs a user gesture.
+ */
+function exportFile(name: string, text: string): void {
+  const file = new File([text], name, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) {
+    navigator.share({ files: [file], title: name }).catch((e: Error) => {
+      if (e.name !== 'AbortError') showToast(`Could not share: ${e.message}`);
+    });
+    return;
+  }
+  const url = URL.createObjectURL(file);
   const a = document.createElement('a');
   a.href = url;
   a.download = name;
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

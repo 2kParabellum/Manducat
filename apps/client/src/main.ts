@@ -9,6 +9,7 @@ import type { LevelNode } from './content/campaign';
 import { Match } from './flow/match';
 import type { GameEnd, MatchConfig } from './flow/match';
 import { tutorialScenario } from './flow/tutorial';
+import { syncPending } from './flow/archive';
 import { loadProfile, resetCampaign, saveProfile, unlockAll } from './meta/profile';
 import { loadSettings, saveSettings } from './meta/settings';
 import { loadGithub, saveGithub } from './meta/github';
@@ -225,6 +226,7 @@ function initGithubForm(): void {
     const gh = loadGithub();
     gh.auto = (e.target as HTMLInputElement).checked;
     saveGithub(gh);
+    syncPending();
   });
 }
 
@@ -271,6 +273,7 @@ function init(): void {
   initSetupScreen(settings, profile, () => saveSettings(settings));
   initModelPicker();
   initGithubForm();
+  syncPending();   // finished games not uploaded yet (played offline or before a token was set)
 
   $('btn-campaign').onclick = openCampaign;
   $('btn-campaign-back').onclick = () => showScreen('menu');
@@ -282,7 +285,7 @@ function init(): void {
   $('btn-history').onclick = () => historyScreen.open(() => showScreen('menu'));
   $('btn-rules-back').onclick = () => showScreen('menu');
   $('btn-settings').onclick = openSettings;
-  $('btn-settings-back').onclick = () => showScreen('menu');
+  $('btn-settings-back').onclick = () => { syncPending(); showScreen('menu'); };
   $('btn-reset').onclick = () => askConfirm('Reset the campaign? All progress and unlocked characters will be lost.', () => {
     resetCampaign(profile);
     openSettings();

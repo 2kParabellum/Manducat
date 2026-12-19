@@ -11,12 +11,12 @@ export interface GithubSettings {
   branch: string;
   folder: string;
   token: string;
-  /** Upload every finished game automatically. */
+  /** Upload every finished game automatically (on by default: it only works once a token is set). */
   auto: boolean;
 }
 
 const KEY = 'manducat.github.v1';
-const DEFAULTS: GithubSettings = { repo: '2kParabellum/Manducat', branch: 'main', folder: 'games', token: '', auto: false };
+const DEFAULTS: GithubSettings = { repo: '2kParabellum/Manducat', branch: 'main', folder: 'games', token: '', auto: true };
 
 export function loadGithub(): GithubSettings {
   try {

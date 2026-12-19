@@ -75,7 +75,8 @@
       <div class="opt-title">GitHub · game records</div>
       <p class="hint">Finished games can be uploaded to a GitHub repository as <code>games/&lt;id&gt;.json</code>.
         Reading a public repository needs nothing; uploading needs a fine-grained personal access token for that repository
-        with <b>Contents: Read and write</b>. The token is stored only in this browser.</p>
+        with <b>Contents: Read and write</b>. The token is stored only in this browser.
+        With automatic upload on, games played before the token was set are uploaded too.</p>
       <div class="gh-form">
         <label>Repository<input id="gh-repo" placeholder="owner/name" spellcheck="false"></label>
         <label>Branch<input id="gh-branch" placeholder="main" spellcheck="false"></label>
@@ -236,6 +237,7 @@
         <input id="history-id" placeholder="Game id, e.g. 20261210-153012-k3f9" spellcheck="false">
         <button class="btn small" id="btn-history-open">Open</button>
         <button class="btn small" id="btn-history-import">Import file…</button>
+        <button class="btn small" id="btn-history-upload-all" hidden>☁ Upload all</button>
         <input type="file" id="history-file" accept=".json,application/json" multiple hidden>
       </div>
     </div>
