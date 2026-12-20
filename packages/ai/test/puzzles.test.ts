@@ -38,8 +38,8 @@ interface Puzzle {
 
 const PUZZLES: Puzzle[] = [
   {
-    name: 'Avenger takes the +2 on a tie instead of saving it',
-    view: position({ 0: P('blue', '3'), 35: P('red', '3') }, { chars: { blue: 'avenger', red: 'jack' } }, null),
+    name: 'Avenger takes the 3 points from the leader instead of saving the strike',
+    view: position({ 0: P('blue', '3'), 35: P('red', '3') }, { chars: { blue: 'avenger', red: 'jack' }, scores: { blue: 10, red: 14 } }, null),
     best: [{ type: 'ability', kind: 'strike', i: -1 }],
   },
   {

@@ -59,7 +59,7 @@ export const CHARACTER_INFO: Readonly<Record<CharacterId, CharacterInfo>> = {
   },
   avenger: {
     name: 'Avenger', icon: '⚔️', verb: 'Avenge',
-    desc: r => `Avenges: you get +${r.strikePoints} points. Doesn't work while you lead on points (works on a tie).`,
+    desc: r => `Avenges: your opponent loses ${r.strikePoints} points (not below 0). Works only while you are behind on points (not on a tie).`,
   },
   gargoyle: {
     name: 'Gargoyle', icon: '🗿', verb: 'Stone',

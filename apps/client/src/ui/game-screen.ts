@@ -337,7 +337,7 @@ export class GameScreen {
     if (this.selected?.type === 'ability') { this.selected = null; return this.render(); }
     const kind = currentAbility(v, pl)!;
     if (abilityTargets(v, pl).length === 0) {
-      return showToast(kind === 'strike' ? 'Avenge works only when you are not ahead on points' : 'No valid targets for the ability');
+      return showToast(kind === 'strike' ? 'Avenge works only when you are behind on points' : 'No valid targets for the ability');
     }
     if (ABILITIES[kind].noTarget) return this.submit({ type: 'ability', kind, i: NO_TARGET });
     this.selected = { type: 'ability' };

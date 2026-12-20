@@ -108,24 +108,26 @@ describe('Necromancer', () => {
 });
 
 describe('Avenger', () => {
-  it('adds 2 points to the Avenger', () => {
-    const g = game({}, 'avenger', { scores: { blue: 5, red: 6 } });
+  it('takes 3 points from the opponent', () => {
+    const g = game({}, 'avenger', { scores: { blue: 5, red: 12 } });
     expect(abilityTargets(g, 'blue')).toEqual([NO_TARGET]);
     const ev = applyRaw(g, { type: 'ability', kind: 'strike', i: NO_TARGET });
-    expect(g.scores).toEqual({ blue: 7, red: 6 });
-    expect(ev).toContainEqual({ t: 'ability', p: 'blue', kind: 'strike', pts: 2 });
+    expect(g.scores).toEqual({ blue: 5, red: 9 });
+    expect(ev).toContainEqual({ t: 'ability', p: 'blue', kind: 'strike', pts: 3 });
   });
 
-  it('works on a tie (also at 0:0), not while leading', () => {
-    expect(abilityTargets(game({}, 'avenger', { scores: { blue: 4, red: 4 } }), 'blue')).toEqual([NO_TARGET]);
-    expect(abilityTargets(game({}, 'avenger'), 'blue')).toEqual([NO_TARGET]);
+  it('only while behind: not on a tie (nor at 0:0), not while leading', () => {
+    expect(abilityTargets(game({}, 'avenger', { scores: { blue: 3, red: 4 } }), 'blue')).toEqual([NO_TARGET]);
+    expect(abilityTargets(game({}, 'avenger', { scores: { blue: 4, red: 4 } }), 'blue')).toEqual([]);
+    expect(abilityTargets(game({}, 'avenger'), 'blue')).toEqual([]);
     expect(abilityTargets(game({}, 'avenger', { scores: { blue: 5, red: 4 } }), 'blue')).toEqual([]);
   });
 
-  it('can win the game by reaching 39', () => {
-    const g = game({}, 'avenger', { scores: { blue: 37, red: 38 } });
-    applyRaw(g, { type: 'ability', kind: 'strike', i: NO_TARGET });
-    expect(g.result).toEqual({ winner: 'blue', reason: 'score' });
+  it('the opponent does not go below 0', () => {
+    const g = game({}, 'avenger', { scores: { blue: 0, red: 2 } });
+    const ev = applyRaw(g, { type: 'ability', kind: 'strike', i: NO_TARGET });
+    expect(g.scores.red).toBe(0);
+    expect(ev).toContainEqual({ t: 'ability', p: 'blue', kind: 'strike', pts: 2 });
   });
 });
 
@@ -364,8 +366,9 @@ describe('Jester', () => {
   it('does not change during the cooldown, and uses the current ability', () => {
     const s = createGame({ chars: { blue: 'jester', red: 'jack' }, seed: 11 });
     s.jester = { blue: 'strike' };
+    s.scores.red = 5;
     const ev = applyAction(s, { type: 'ability', kind: 'strike', i: NO_TARGET });
-    expect(ev).toContainEqual({ t: 'ability', p: 'blue', kind: 'strike', pts: 2 });
+    expect(ev).toContainEqual({ t: 'ability', p: 'blue', kind: 'strike', pts: 3 });
     expect(ev.some(e => e.t === 'jester')).toBe(false);
     for (let k = 0; k < 12 && !s.result; k++) {
       applyAction(s, listActions(s, 'red').find(a => a.type === 'flip')!);

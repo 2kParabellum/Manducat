@@ -75,7 +75,7 @@ export function describeEvent(e: GameEvent, view: PlayerView, name: NameFn): Eve
       else if (e.kind === 'swap') msg += `swapped ${coordName(e.i!)} and ${coordName(e.j!)}`;
       else if (e.kind === 'haste') msg += `${e.target!.value} ran ${coordName(e.i!)} → ${coordName(e.j!)}`;
       else if (e.kind === 'summon') msg += `summoned a 3${where}`;
-      else if (e.kind === 'strike') msg += `avenged — +${plural(e.pts ?? 0, 'point')}`;
+      else if (e.kind === 'strike') msg += `avenged — ${name(opponent(e.p))} loses ${plural(e.pts ?? 0, 'point')}`;
       else if (e.kind === 'stone') msg += `turned ${e.target!.owner === e.p ? 'own' : 'enemy'} ${e.target!.value}${where} to stone for ${plural(view.rules.stoneTurns, 'turn')}`;
       return { cls: e.p, log: msg + '.', toast: msg };
     }

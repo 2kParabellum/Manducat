@@ -115,7 +115,7 @@ export interface RulesConfig {
   abilityCooldown: number;
   /** Poison and shield last this many opponent turns. */
   effectTurns: number;
-  /** Avenger: points the strike adds to the Avenger. */
+  /** Avenger: points the strike takes from the opponent (not below 0). */
   strikePoints: number;
   /** Gargoyle: stone lasts this many turns of the Gargoyle's opponent. */
   stoneTurns: number;
@@ -186,7 +186,7 @@ export type GameEvent =
   /** by — whose mine it was; pts — points the enemy miner scored; lost — points the owner lost on their own mine. */
   | { t: 'boom'; p: Player; i: number; piece: Piece; pts: number; by: Player; lost?: number }
   /** i and target are absent if the ability is secret (scout, mine) and the opponent sees the event. */
-  /** j — second cell of a swap, or where the Runner's card ran to; pts — points the Avenger's strike added; concealed — the Gravedigger's cards turned face down. */
+  /** j — second cell of a swap, or where the Runner's card ran to; pts — points the Avenger's strike took from the opponent; concealed — the Gravedigger's cards turned face down. */
   | { t: 'ability'; p: Player; kind: AbilityId; i?: number; j?: number; target?: Piece; pts?: number; concealed?: { i: number; piece: Piece }[] }
   /** The Jester's ability changed (public). */
   | { t: 'jester'; p: Player; kind: AbilityId }
