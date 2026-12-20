@@ -98,6 +98,7 @@ body {
 .btn.danger:hover { background: #a8352f; }
 .screen.top.active { justify-content: flex-start; }
 .hint { opacity: .7; font-size: 14px; line-height: 1.4; }
+.app-version { text-align: center; font-size: 12px; margin-top: 14px; }
 .screen-head { width: min(440px, 100%); display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 .screen-head h2 { margin: 0; flex: 1; text-align: center; }
 .head-note { font-size: 13px; opacity: .75; min-width: 80px; text-align: right; }
@@ -129,7 +130,9 @@ body {
 .node .label { margin-top: 10px; display: flex; flex-direction: column; font-size: 14px; line-height: 1.25; text-shadow: 0 2px 4px #000; }
 .node .label small { opacity: .7; font-size: 12px; }
 .node.done .disc { background: #3d4270; border-color: #6d75e8; }
-.node.current .disc { background: #5b63d6; border-color: #c9ccff; animation: pulse 1.4s ease-in-out infinite; }
+.node.current .disc { background: #5b63d6; border-color: #c9ccff; }
+.node.current .disc::after { content: ""; position: absolute; inset: -4px; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 0 4px rgba(143,150,255,.6); animation: pulse 1.4s ease-in-out infinite; }
 .node.locked { cursor: default; }
 .node.locked .disc { opacity: .55; }
 .node.locked .label { opacity: .5; }
@@ -137,7 +140,7 @@ body {
 .node.reward.current .disc { background: linear-gradient(145deg, #ffd85a, #b8860b); border-color: #fff1b8; }
 .node .check { position: absolute; right: -6px; bottom: -4px; font-style: normal; font-size: 14px; background: #3fae5a; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--bg); }
 .node .lock { position: absolute; right: -8px; bottom: -6px; font-style: normal; font-size: 16px; }
-@keyframes pulse { 0%, 100% { box-shadow: 0 6px 0 #22252f, 0 0 0 0 rgba(143,150,255,.6); } 50% { box-shadow: 0 6px 0 #22252f, 0 0 0 12px rgba(143,150,255,0); } }
+@keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.3); opacity: 0; } }
 
 /* ---------- Level briefing ---------- */
 .level { width: min(520px, 100%); }
@@ -186,7 +189,7 @@ body {
   text-align: center;
   border: 3px solid transparent;
   opacity: .65;
-  transition: opacity .2s, border-color .2s, box-shadow .2s;
+  transition: opacity .2s, border-color .2s;
 }
 .player-panel.active { opacity: 1; }
 .player-panel.blue.active { border-color: var(--blue); box-shadow: 0 0 24px rgba(47,111,228,.5); }
@@ -596,6 +599,13 @@ html:has(#screen-game.active), body:has(#screen-game.active) { overflow: hidden;
     radial-gradient(1px 1px at 310px 40px, #df84a5, transparent), radial-gradient(1.2px 1.2px at 60px 210px, #ebede9, transparent);
   background-size: 340px 240px; }
 #screen-game .bgserpent { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Own GPU layers (Android WebView is slow to re-raster): the static background, the board and the serpent zone
+   are drawn once and moved as images, instead of being redrawn whenever something near them changes. */
+#screen-game .stars, #screen-game .bgserpent, #screen-game .board, #screen-game .serpent-zone { will-change: transform; }
+/* Each card on a board is its own layer: its art is rastered once, and a highlight or a move elsewhere
+   does not redraw the cards around it (the biggest cost on phones: ~10x less raster work per move). */
+.board .card { will-change: transform; }
+#screen-game .serpent-zone { z-index: 3; }
 .g-layout { position: relative; height: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; justify-content: center; }
 
 .serpent-zone { position: relative; flex: 1 1 auto; min-height: 64px; max-height: 200px; display: flex; justify-content: center; align-items: center; }
@@ -626,7 +636,7 @@ html:has(#screen-game.active), body:has(#screen-game.active) { overflow: hidden;
 .g-panel { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 9px 6px 6px; border-radius: 14px;
   --tA: #4f8fba; --tL: #73bed3; --tD: #3c5e8b; --t0: #172038; --t1: #253a5e;
   background: linear-gradient(160deg, var(--t1), var(--t0) 75%);
-  box-shadow: inset 0 0 0 3px var(--tD), inset 0 0 0 4.5px #241527; opacity: .82; transition: box-shadow .2s, opacity .2s; }
+  box-shadow: inset 0 0 0 3px var(--tD), inset 0 0 0 4.5px #241527; opacity: .82; transition: opacity .2s; }
 .g-panel.red { --tA: #cf573c; --tL: #da863e; --tD: #a53030; --t0: #411d31; --t1: #752438; }
 .g-panel.right { order: 2; flex-direction: row-reverse; }
 .g-panel.active { opacity: 1; box-shadow: inset 0 0 0 3px var(--tA), inset 0 0 0 4.5px #241527, inset 0 0 0 5.5px rgba(232,193,112,.75), 0 0 16px var(--tA); }
@@ -652,15 +662,17 @@ html:has(#screen-game.active), body:has(#screen-game.active) { overflow: hidden;
 .g-panel .ability-btn.none .ic { opacity: .45; filter: grayscale(1); }
 .g-panel .ability-btn.cd .ic { filter: grayscale(1) brightness(.45); }
 .g-panel .ability-btn .cdn { position: absolute; left: 0; right: 0; top: 7px; text-align: center; font: 900 24px/1 system-ui; color: #ebede9; text-shadow: 0 1px 3px #000; }
-.g-panel .ability-btn.usable { cursor: pointer; background: linear-gradient(#f0d38a, #de9e41 55%, #be772b); box-shadow: 0 3px 0 #7a4841, 0 0 0 2px #241527, 0 0 16px rgba(232,193,112,.75);
-  animation: ability-pulse 1.4s ease-in-out infinite; }
+.g-panel .ability-btn.usable { cursor: pointer; background: linear-gradient(#f0d38a, #de9e41 55%, #be772b); box-shadow: 0 3px 0 #7a4841, 0 0 0 2px #241527, 0 0 16px rgba(232,193,112,.75); }
+.g-panel .ability-btn.usable::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 26px rgba(232,193,112,1); opacity: 0; animation: ability-pulse 1.4s ease-in-out infinite; }
 .g-panel .ability-btn.usable .cap { color: #241527; }
 .g-panel .ability-btn.usable .ic { filter: drop-shadow(0 1px 0 rgba(36,21,39,.6)); }
 .g-panel .ability-btn.usable:active { transform: translateY(2px); box-shadow: 0 1px 0 #7a4841, 0 0 0 2px #241527; }
-.g-panel .ability-btn.active { animation: none; background: linear-gradient(#df84a5, #a23e8c); box-shadow: 0 0 0 2px #ebede9, 0 0 18px rgba(223,132,165,.9); }
+.g-panel .ability-btn.active::after { display: none; }
+.g-panel .ability-btn.active { background: linear-gradient(#df84a5, #a23e8c); box-shadow: 0 0 0 2px #ebede9, 0 0 18px rgba(223,132,165,.9); }
 .g-panel .ability-btn.active .cap { color: #fff; }
 .g-panel .ability-btn:disabled { opacity: 1; }
-@keyframes ability-pulse { 50% { box-shadow: 0 3px 0 #7a4841, 0 0 0 2px #241527, 0 0 26px rgba(232,193,112,1); } }
+@keyframes ability-pulse { 50% { opacity: 1; } }
 
 .g-panel .hand { flex: none; min-height: 0; margin: 0; display: flex; gap: 3px; }
 .g-panel .hand .card { width: 36px; height: auto; aspect-ratio: 3 / 4; }

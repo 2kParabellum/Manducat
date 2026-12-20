@@ -20,10 +20,17 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci
       - run: npm run apk
+        env:
+          # Rising versionCode + the fixed debug key in the repo = each APK installs over the previous one.
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 0.1.${{ github.run_number }}
+          VITE_APP_VERSION: 0.1.${{ github.run_number }}
+      - run: mv app-debug.apk manducat-0.1.${{ github.run_number }}.apk
+        working-directory: apps/client/android/app/build/outputs/apk/debug
       - uses: actions/upload-artifact@v5
         with:
-          name: manducat-debug-apk
-          path: apps/client/android/app/build/outputs/apk/debug/app-debug.apk
+          name: manducat-0.1.${{ github.run_number }}-apk
+          path: apps/client/android/app/build/outputs/apk/debug/manducat-*.apk
 
   ios:
     runs-on: macos-latest

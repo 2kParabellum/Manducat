@@ -36,7 +36,7 @@ Menu → Online: your name, "Invite a friend" (a private game with a code and a 
 
 The client is wrapped with [Capacitor](https://capacitorjs.com) (needs **Node.js 24+**): native projects in `apps/client/android` and `apps/client/ios`.
 
-- **Android APK without Android Studio:** every push to `main` builds a debug APK on GitHub Actions (Actions → Mobile builds → the run → Artifacts → `manducat-debug-apk`). Unzip it, copy `app-debug.apk` to the phone and open it (allow installing from this source).
+- **Android APK without Android Studio:** every push to `main` builds a debug APK on GitHub Actions (Actions → Mobile builds → the run → Artifacts → `manducat-0.1.<run>-apk`). Unzip it, copy the `.apk` to the phone and open it (allow installing from this source). Each new APK installs over the previous one and keeps the progress: all debug builds share one signing key (`android/app/debug.keystore`) and the version number grows with every run; the installed version is shown at the bottom of Settings.
 - `npm run cap:sync` — build the client and copy it into both native projects (after every client change).
 - `npm run apk` — a debug APK locally (needs JDK 21 and the Android SDK) → `apps/client/android/app/build/outputs/apk/debug/`.
 - `npm run android -w @manducat/client` / `npm run ios -w @manducat/client` — open the project in Android Studio / Xcode (iOS builds need a Mac).

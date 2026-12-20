@@ -225,6 +225,7 @@ function openSettings(): void {
   syncModelPicker();
   syncGithubForm();
   $<HTMLInputElement>('online-server').value = serverOverride();
+  $('app-version').textContent = `Version ${(import.meta.env.VITE_APP_VERSION as string | undefined) || 'dev'}`;
   showScreen('settings');
 }
 
