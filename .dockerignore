@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/dist-single
+apps/client/android
+apps/client/ios
+apps/client/assets
+games
+design
+image references
+index.html
+icons
+.git

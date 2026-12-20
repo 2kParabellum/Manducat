@@ -11,8 +11,11 @@ export interface GameSummary {
   mode: GameRecord['mode'];
   series?: GameRecord['series'];
   chars: PerPlayer<CharacterId>;
-  /** Which color the AI played (null in hot-seat). */
+  /** Which color the AI played (null in hot-seat and online). */
   ai: 'blue' | 'red' | null;
+  /** Online: this device's color and the players' nicknames. */
+  me?: 'blue' | 'red';
+  names?: PerPlayer<string>;
   result: GameResult | null;
   scores: PerPlayer<number>;
   moves: number;
@@ -30,6 +33,7 @@ export function summarize(rec: GameRecord): GameSummary {
     id: rec.id, date: rec.date, title: rec.title, mode: rec.mode, series: rec.series, chars: { ...rec.chars },
     ai: rec.players.blue.kind === 'ai' ? 'blue' : rec.players.red.kind === 'ai' ? 'red' : null,
     result: rec.result, scores: { ...rec.scores }, moves: rec.moves.length,
+    ...(rec.mode === 'online' ? { me: rec.me, names: { blue: rec.players.blue.name ?? 'Blue', red: rec.players.red.name ?? 'Red' } } : {}),
   };
 }
 

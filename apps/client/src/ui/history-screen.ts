@@ -8,6 +8,7 @@ import type { GameSummary } from '../meta/history';
 import { canUpload, fetchRemote, listRemote, loadGithub, uploadRecord } from '../meta/github';
 import type { RemoteGame } from '../meta/github';
 import { $, askConfirm, escapeHtml, showScreen, showToast } from './dom';
+import { NAMES } from '../content/describe';
 import type { ReplayScreen } from './replay-screen';
 import { uploadPending } from '../flow/archive';
 
@@ -64,16 +65,19 @@ export class HistoryScreen {
     const d = new Date(g.date);
     const side = (p: Player) => {
       const ch = CHARACTER_INFO[g.chars[p]];
-      const who = g.mode === 'ai' ? (g.ai === p ? 'AI' : 'You') : p === 'blue' ? 'Blue' : 'Red';
+      const who = g.mode === 'ai' ? (g.ai === p ? 'AI' : 'You')
+        : g.mode === 'online' ? (g.me === p ? 'You' : escapeHtml(g.names?.[p] ?? NAMES[p])) : NAMES[p];
       return `<span class="${p}">${ch?.icon ?? ''} ${ch?.name ?? g.chars[p]} <small>${who}</small></span>`;
     };
     let result = 'unfinished';
     if (g.result) {
       const w = g.result.winner;
-      result = g.mode === 'ai' ? (g.ai === w ? 'AI won' : 'You won') : `${w === 'blue' ? 'Blue' : 'Red'} won`;
+      result = g.mode === 'ai' ? (g.ai === w ? 'AI won' : 'You won')
+        : g.mode === 'online' ? (g.me === w ? 'You won' : `${escapeHtml(g.names?.[w] ?? NAMES[w])} won`) : `${NAMES[w]} won`;
       result += ` · ${g.result.reason}`;
     }
-    const cls = !g.result ? '' : g.mode === 'ai' ? (g.ai === g.result.winner ? 'lose' : 'win') : g.result.winner;
+    const cls = !g.result ? '' : g.mode === 'ai' ? (g.ai === g.result.winner ? 'lose' : 'win')
+      : g.mode === 'online' && g.me ? (g.me === g.result.winner ? 'win' : 'lose') : g.result.winner;
     return `<div class="h-row" data-id="${escapeHtml(g.id)}">
       <div class="h-main" data-act="open">
         <div class="h-top"><b>${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</b>

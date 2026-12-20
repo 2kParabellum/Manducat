@@ -89,7 +89,7 @@ export class ReplayScreen {
     this.onBack = onBack;
     this.pos = 0;
     this.alt = null;
-    $('replay-title').textContent = rec.title ?? (rec.mode === 'hotseat' ? 'Hot-seat' : 'Game vs AI');
+    $('replay-title').textContent = rec.title ?? (rec.mode === 'hotseat' ? 'Hot-seat' : rec.mode === 'online' ? 'Online game' : 'Game vs AI');
     const d = new Date(rec.date);
     $('replay-id').textContent = `${rec.id} · ${d.toLocaleString()}` + (rec.series ? ` · game ${rec.series.game} of Bo${rec.series.bestOf}` : '');
     $<HTMLInputElement>('rp-slider').max = String(this.total);
@@ -132,14 +132,16 @@ export class ReplayScreen {
 
   private tag(p: Player): string {
     const pl = this.rec!.players[p];
-    if (pl.kind === 'human') return this.rec!.mode === 'ai' ? 'You' : 'Player';
+    if (pl.kind === 'human') return this.rec!.mode === 'ai' || this.rec!.me === p ? 'You' : pl.name ?? 'Player';
     const model = pl.model && pl.model in MODELS ? MODELS[pl.model as ModelId].name : pl.model;
     return `AI · ${model ?? ''} · ${pl.difficulty ?? ''}`;
   }
 
   private who(p: Player): string {
     const pl = this.rec!.players[p];
-    return `${NAMES[p]}${this.rec!.mode === 'ai' ? (pl.kind === 'ai' ? ' (AI)' : ' (You)') : ''}`;
+    const tag = this.rec!.mode === 'ai' ? (pl.kind === 'ai' ? ' (AI)' : ' (You)')
+      : this.rec!.mode === 'online' ? ` (${this.rec!.me === p ? 'You' : pl.name ?? 'Player'})` : '';
+    return `${NAMES[p]}${tag}`;
   }
 
   // ---------- rendering ----------

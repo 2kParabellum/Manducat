@@ -1,13 +1,13 @@
 // The session is the only way the UI talks to a game.
-// Today there is LocalSession (AI or hot-seat). A network session
-// will implement the same interface; the game UI won't change.
-import type { Action, GameEvent, Player, PlayerView } from '@manducat/core';
+// LocalSession (AI or hot-seat) and OnlineSession (a game on the server) implement it; the game UI is the same.
+import type { Action, Player } from '@manducat/core';
+import type { GameUpdate } from '@manducat/protocol';
 
 export type SessionUpdate =
-  | { kind: 'start'; view: PlayerView }
-  /** action === null if the move is secret for this viewer (e.g. an enemy mine). */
-  | { kind: 'action'; view: PlayerView; events: GameEvent[]; actor: Player; action: Action | null }
-  | { kind: 'thinking'; player: Player };
+  | GameUpdate
+  | { kind: 'thinking'; player: Player }
+  /** Online: whose move it is and until when (local clock, ms since epoch). */
+  | { kind: 'clock'; player: Player; deadline: number };
 
 export interface SessionInfo {
   mode: 'ai' | 'hotseat' | 'online';
@@ -15,6 +15,8 @@ export interface SessionInfo {
   localSeats: Player[];
   /** Bot's color (in a game against the AI). */
   botSeat: Player | null;
+  /** Online: the players' nicknames. */
+  names?: Partial<Record<Player, string>>;
 }
 
 export interface GameSession {

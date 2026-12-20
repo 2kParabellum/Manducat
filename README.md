@@ -19,6 +19,19 @@ After code changes rebuild it with `npm run pages` and commit `index.html` (and 
 
 The game is an installable web app (PWA): on Android Chrome "Install app" / Menu → Install app, on iPhone Safari Share → Add to Home Screen. Once opened it works offline (games against the AI, campaign, history).
 
+## Online play
+
+`apps/server` is the game server (Node.js + WebSocket). Locally:
+
+```
+npm run dev -w @manducat/server   # ws://localhost:2567/ws, health: http://localhost:2567/health
+npm run dev                       # the client in dev mode connects to it by itself
+```
+
+Menu → Online: your name, "Invite a friend" (a private game with a code and a share link), "Open game" (listed for everyone), join by code, the open games list. 60 seconds per move.
+
+**Hosting.** The root `Dockerfile` builds the server image (any Docker host; `PORT` from the environment, default 8080); `render.yaml` sets it up on Render. Then build the client with the server's address — `VITE_SERVER_URL=wss://<host>/ws` (`apps/client/.env.production`) — or set it on a phone in Settings → Online server for a test.
+
 ## Mobile apps (Android, iOS)
 
 The client is wrapped with [Capacitor](https://capacitorjs.com) (needs **Node.js 24+**): native projects in `apps/client/android` and `apps/client/ios`.

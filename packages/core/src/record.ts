@@ -36,6 +36,8 @@ export interface RecordedMove {
 
 export interface RecordPlayer {
   kind: 'human' | 'ai';
+  /** Online: the player's nickname. */
+  name?: string;
   difficulty?: string;
   model?: string;
 }
@@ -46,7 +48,9 @@ export interface GameRecord {
   id: string;
   /** ISO start time. */
   date: string;
-  mode: 'ai' | 'hotseat';
+  mode: 'ai' | 'hotseat' | 'online';
+  /** Online: the color this device played (set by the client when it saves the record). */
+  me?: Player;
   /** Caption of the game ("Quick game · Hard AI", "Level 3 · …"). */
   title?: string;
   series?: { id: string; game: number; bestOf: number };

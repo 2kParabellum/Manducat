@@ -16,6 +16,8 @@ import { loadGithub, saveGithub } from './meta/github';
 import { initPwa } from './meta/pwa';
 import { initNative } from './meta/native';
 import { restoreStorage } from './meta/storage';
+import { OnlineFlow } from './flow/online';
+import { serverOverride, setServerOverride } from './online/config';
 import type { CharChoice, Settings } from './meta/settings';
 import { CampaignScreen } from './ui/campaign-screen';
 import { DeckScreen } from './ui/deck-screen';
@@ -40,6 +42,11 @@ let context: Context = { kind: 'quick' };
 const deckScreen = new DeckScreen(profile);
 const replayScreen = new ReplayScreen();
 const historyScreen = new HistoryScreen(replayScreen);
+const online = new OnlineFlow({
+  profile,
+  replay: (record, back) => { replayScreen.open(record, back); showScreen('replay'); },
+  toMenu: () => showScreen('menu'),
+});
 const campaign = new CampaignScreen(profile, {
   play: level => startLevel(level),
   tutorial: () => startTutorial(),
@@ -217,11 +224,13 @@ function openSettings(): void {
     `${done} / ${levels.length} levels completed · ${profile.unlocked.length} / ${CHARACTER_IDS.length} characters unlocked`;
   syncModelPicker();
   syncGithubForm();
+  $<HTMLInputElement>('online-server').value = serverOverride();
   showScreen('settings');
 }
 
 /** GitHub settings: fields are saved as they change. */
 function initGithubForm(): void {
+  $<HTMLInputElement>('online-server').addEventListener('change', e => setServerOverride((e.target as HTMLInputElement).value));
   const text = { repo: 'gh-repo', branch: 'gh-branch', folder: 'gh-folder', token: 'gh-token' } as const;
   for (const [key, id] of Object.entries(text) as [keyof typeof text, string][]) {
     $<HTMLInputElement>(id).addEventListener('input', e => {
@@ -308,7 +317,9 @@ function init(): void {
   });
   $('btn-setup-back').onclick = () => showScreen('menu');
   $('btn-setup-start').onclick = startQuick;
+  $('btn-online').onclick = () => online.open();
   $('btn-to-menu').onclick = () => {
+    if (online.active) return online.leaveGame();
     const exit = context.kind === 'quick' ? toMenu : openCampaign;
     if (!match?.gameInProgress) return exit();
     askConfirm('Leave the game? It will be lost.', exit);
@@ -316,3 +327,12 @@ function init(): void {
 }
 
 init();
+
+// An invite link (…?join=CODE) opens that room; an app closed during an online game goes back to it.
+const joinCode = new URLSearchParams(location.search).get('join');
+if (joinCode) {
+  history.replaceState(null, '', location.pathname);
+  online.openJoin(joinCode);
+} else {
+  online.resume();
+}

@@ -2,7 +2,7 @@
 // The UI draws only the view, the AI thinks only from the view, a server sends players only views.
 import { ABILITIES } from './abilities';
 import { BIT } from './board';
-import type { CardIdentity, Concealed, GameEvent, GameState, Player } from './types';
+import type { Action, CardIdentity, Concealed, GameEvent, GameState, Player } from './types';
 import type { GameCore } from './types';
 
 export interface PlayerView extends GameCore {
@@ -59,4 +59,9 @@ export function redactEvents(events: readonly GameEvent[], viewer: Player | null
     res.push(e);
   }
   return res;
+}
+
+/** The action as a viewer may see it: null when it is a secret ability of another player (the board shows the rest). */
+export function redactAction(action: Action, actor: Player, viewer: Player | null, opts: ViewOptions = {}): Action | null {
+  return action.type === 'ability' && ABILITIES[action.kind].secret && !opts.revealSecrets && actor !== viewer ? null : action;
 }

@@ -267,9 +267,10 @@ export function applyAction(state: GameState, a: Action): GameEvent[] {
   return ev;
 }
 
-export function resign(state: GameState, player: Player): GameEvent[] {
+/** A player gives up (or, online, runs out of time for a move: reason 'timeout'). */
+export function resign(state: GameState, player: Player, reason: 'surrender' | 'timeout' = 'surrender'): GameEvent[] {
   if (state.result) return [];
-  const result: GameResult = { winner: opponent(player), reason: 'surrender', mover: player };
+  const result: GameResult = { winner: opponent(player), reason, mover: player };
   state.result = result;
   return [{ t: 'end', result }];
 }

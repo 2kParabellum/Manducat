@@ -91,12 +91,13 @@ export type Action =
   /** i — target cell (-1 for abilities without a target); j — second cell (swap only, j > i). */
   | { type: 'ability'; kind: AbilityId; i: number; j?: number };
 
-export type ResultReason = 'score' | 'quiet' | 'noMoves' | 'surrender';
+/** timeout — an online player ran out of time for a move (a server rule, not a board rule). */
+export type ResultReason = 'score' | 'quiet' | 'noMoves' | 'surrender' | 'timeout';
 
 export interface GameResult {
   winner: Player;
   reason: ResultReason;
-  /** quiet — who made the last move of the final countdown; surrender — who surrendered. */
+  /** quiet — who made the last move of the final countdown; surrender / timeout — who lost that way. */
   mover?: Player;
 }
 

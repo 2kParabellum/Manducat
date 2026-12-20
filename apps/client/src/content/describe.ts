@@ -112,5 +112,7 @@ export function describeResult(r: GameResult, view: PlayerView, name: NameFn): s
       return `No moves left for ${name(opponent(r.winner))} — defeat.`;
     case 'surrender':
       return `${name(r.mover!)} surrendered.`;
+    case 'timeout':
+      return `${name(r.mover!)} ran out of time.`;
   }
 }

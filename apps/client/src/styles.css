@@ -685,3 +685,20 @@ html:has(#screen-game.active), body:has(#screen-game.active) { overflow: hidden;
 @media (min-width: 1180px) {
   #screen-game .log { display: block; position: absolute; right: 16px; top: 16px; width: 280px; max-height: 50vh; margin: 0; z-index: 3; }
 }
+
+/* ---------- Online ---------- */
+.online { width: min(440px, 100%); }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; opacity: .95; }
+/* 16px: iOS zooms into smaller inputs on focus */
+.online input, .room input { font-size: 16px !important; }
+.hint.warn { color: #ffcf7a; }
+.online-join { display: flex; gap: 8px; }
+.online-join input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: .2em; font-family: ui-monospace, monospace; }
+.lobby-list { display: flex; flex-direction: column; gap: 8px; }
+.lobby-row { display: flex; align-items: center; gap: 10px; background: #2a2e3b; border-radius: 10px; padding: 8px 10px 8px 14px; }
+.lobby-row .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lobby-row small { opacity: .6; margin-left: 6px; }
+.room { text-align: center; width: min(400px, 100%); }
+.room-code { font: 800 46px/1.1 ui-monospace, monospace; letter-spacing: .18em; margin: 14px 0 6px; color: #e8c170; user-select: text; }
+#screen-game .clock { margin-left: 6px; padding: 0 6px; border-radius: 6px; background: rgba(0,0,0,.35); font-variant-numeric: tabular-nums; }
+#screen-game .clock.low { color: #ff8a84; }

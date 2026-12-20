@@ -34,12 +34,19 @@ packages/
       b/             model B — iterative deepening alpha-beta + quiescence, effect-aware evaluation (frozen)
       c/             model C — model B made ~9× faster: pruning through flips, flip outcome classes, transposition table
     arena.ts         bot vs bot matches (any model against any model)
+  protocol/  online play: client ↔ server messages, room info, the move time, room codes, nickname rules
 apps/
+  server/    the online server (Node.js, `ws`): src/hub.ts (guest identities, rooms by code, the open games list),
+             src/room.ts (two seats, a series, the game's truth, the move clock), src/main.ts (HTTP /health + WebSocket /ws);
+             test/hub.test.ts drives the hub with fake connections. Bundled by esbuild into one file (Dockerfile, render.yaml)
   client/    web client (Vite)
     src/session/     sessions: types.ts (interface), local.ts (AI and hot-seat, fixed layouts, scripted bot moves),
+                     online.ts (a game on the server: moves go out, this player's view comes back),
                      bot-proxy.ts + bot-worker.ts (the AI runs in a Web Worker, falls back to the page thread)
     src/flow/        match.ts: one game or a series, a session + game screen per game
                      tutorial.ts: the tutorial script → a Scenario (layout, bot script, guide)
+                     online.ts: the Online screen, the waiting room, a room's games and the result screen between them
+    src/online/      client.ts (the connection: guest identity, reconnection), config.ts (server URL, invite links)
     src/ui/          screens: game, setup, campaign map, deck, dialogs; guide.ts: the coach interface
                      art.ts: card SVG art, the Serpent's moods, effect icons (port of design/art.js; shared
                      <defs> installed once by installArtDefs); cards.ts: card/back/peek elements with effects
@@ -68,7 +75,7 @@ tools/
 .github/workflows/mobile.yml   Android debug APK (artifact) and an iOS simulator build on every push to main
 ```
 
-Dependencies go strictly one way: `client → ai → core`, `client → core`. The core knows nothing about the AI or the UI, the AI knows nothing about the UI. Browser types are not included in `core` and `ai`, so an accidental use of `window` or `document` won't compile.
+Dependencies go strictly one way: `client → ai → core`, `client → core`, `client → protocol → core`, `server → protocol → core`. The core knows nothing about the AI or the UI, the AI knows nothing about the UI. Browser types are not included in `core` and `ai`, so an accidental use of `window` or `document` won't compile.
 
 ## Data flow
 
@@ -178,9 +185,18 @@ The `Bot` interface stays the same for every model.
 
 ## How future features fit in
 
-**Multiplayer.** An `apps/server` will appear: Node.js with WebSocket (the plan is Colyseus: rooms, reconnection, matchmaking). The server keeps the `GameState`, receives `Action`s, validates them with `isLegalAction`, applies `applyAction` and sends each player `getPlayerView` + `redactEvents`. The client gets an `OnlineSession` implementing the same `GameSession`. `GameScreen` can already show opponent moves coming from outside. Series run on the server with `core/series.ts`.
+**Online play.** `apps/server` keeps every game's `GameState`: a client sends an `Action` with the move number it saw, the room applies the matching action from `listActions` (never the client's object), records it and sends each player `getPlayerView` + `redactEvents` + `redactAction` (core) in the same `GameUpdate` shape a local session gives the game screen. `OnlineSession` implements `GameSession`, so the game screen is the same; it adds the opponent's nickname, their "thinking" dots and the move clock in the panel tab.
+- **Why plain WebSockets, not Colyseus.** Colyseus syncs one shared state to all clients, but here every player must get a different view; a two-player turn-based room, codes and reconnection are a few hundred lines with `ws`, and the client needs no SDK (the browser's WebSocket).
+- **Guests.** The device makes a random id + secret (`online/client.ts`, stored like the profile); the server keeps a hash of the secret, so only that device gets the seat back. Rooms and guests live in memory: a server restart ends the games in progress.
+- **Rooms.** A 5-letter code (no look-alike letters). Open rooms are listed in the lobby while the host waits and is connected. Phases: waiting → playing → between (series games; the next starts when both press Next) → over (a rematch when both are ready). Colors are random each game; series use `core/series.ts` with the players' decks (validated with `isValidDeck`; unlocks are not checked — fine for friends' games, ranked play needs server profiles).
+- **The clock.** 60 s per move (`MOVE_TIME_MS`); running out loses the game (`ResultReason` 'timeout').
+- **Disconnects.** A dropped player keeps the seat; the clock keeps running, so an abandoned game ends by itself. The client reconnects with backoff, at once when the app comes back to the foreground (and checks with a ping that a connection that looks open still answers); the server answers a returning device with the room, the current position and the clock. The server pings every 25 s and cuts silent connections. A room nobody is connected to is dropped after 5 minutes (after a game in progress ends). The app remembers the room code, so a restarted app goes back to its game.
+- **Leaving** a game resigns it and ends the series; leaving a waiting room closes it.
+- **Invites.** `…/Manducat/?join=CODE` (the web version) opens the room; in the app "Invite…" opens the share sheet (`@capacitor/share`), on the web the Web Share API or the clipboard. Opening such links in the installed app (Universal Links / App Links) needs files on the site's root domain — later.
+- **Records.** At each game's end the server sends both players the full `GameRecord` (mode 'online', nicknames); the client marks its own color (`me`) and saves it in the history.
+- **Server URL.** Built in at build time (`VITE_SERVER_URL`, `online/config.ts`); Settings → Online server overrides it for testing; the dev build uses `ws://<host>:2567/ws`.
 
-**Custom lobbies and matchmaking.** A server layer over rooms: a room code or link for friends, a rating-based queue for matchmaking. The core doesn't change.
+**Matchmaking.** A rating-based queue would be one more hub feature over the same rooms. The core doesn't change.
 
 **Rating.** Elo or Glicko computed on the server from `GameResult` (or series results). The client receives rating as profile data.
 

@@ -11,7 +11,7 @@
     "build": "npm run build -w @manducat/client",
     "preview": "npm run preview -w @manducat/client",
     "test": "vitest run",
-    "typecheck": "tsc -p packages/core && tsc -p packages/ai && tsc -p apps/client && tsc -p tools",
+    "typecheck": "tsc -p packages/core && tsc -p packages/ai && tsc -p packages/protocol && tsc -p apps/server && tsc -p apps/client && tsc -p tools",
     "sim": "tsx tools/sim.ts",
     "replay": "tsx tools/replay.ts",
     "check": "npm run typecheck && npm test",

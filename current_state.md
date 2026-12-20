@@ -26,21 +26,23 @@ Order: PWA → Capacitor apps → online play (server, invites, lobby) → store
    signing (Android upload key, iOS certificates) and release builds in CI.
 
 **Phase 3 — online play**
-7. ☐ `apps/server` (Node.js + Colyseus): `MatchRoom` keeps the `GameState`, validates with `isLegalAction`, applies
-   `applyAction`, sends each player their own view + redacted events (the same shape as `SessionUpdate`).
-   `packages/protocol`: shared message types.
-8. ☐ `OnlineSession` in the client (`mode: 'online'`), the game screen is unchanged.
-9. ☐ Move timer (new: there is no clock in the rules) and a loss on timeout; reconnection after the app goes to
-   the background (`allowReconnection`, ~60 s).
-10. ☐ Series (Bo3/Bo5) on the server with `core/series.ts`; rematch; the server writes the `GameRecord` for both players' history.
-11. ☐ Hosting: one region (Fly.io / Railway / a VPS), `wss://`.
-12. ☐ Identity: guest accounts first (device id + nickname); later Sign in with Apple + Google (Apple requires its own
-    sign-in when another third-party one is offered).
-13. ☐ Direct invite: "Create game" → a 6-letter room code and a link `…/join/<code>`; "Invite" opens the share sheet
-    (`@capacitor/share`); Universal Links / App Links open the app in the room, without the app the link opens the web
-    version; an "Enter code" field.
-14. ☐ Lobby: open games list (Colyseus `LobbyRoom`): format, deck, creator's nickname; create an open game / join.
-    Online decks: fine to trust the client for friends' games; ranked games need unlocked characters on the server.
+7. ✅ `apps/server` (Node.js + `ws`, not Colyseus — see ARCHITECTURE.md → Online play) and `packages/protocol`:
+   rooms by code, the server keeps the truth and sends each player their own view; `core` got `redactAction` and the
+   'timeout' result reason.
+8. ✅ `OnlineSession` + `flow/online.ts`: the Online screen, the waiting room, the game screen with the opponent's name,
+   thinking dots and the move clock; the result screen with Next game / Rematch / Leave / Watch replay.
+9. ✅ 60 s per move, loss on timeout; reconnection (backoff, at once on returning to the app, ping check), the seat is
+   kept, a restarted app goes back to its room; empty rooms dropped after 5 min.
+10. ✅ Series and rematch on the server; both players get the record (mode 'online', nicknames) in their history.
+11. ⏳ Hosting: `Dockerfile` (checked step by step; no Docker daemon here) and `render.yaml`. Needs an account
+    (Render free / Fly.io / a VPS) — then put the address into `apps/client/.env.production` (`VITE_SERVER_URL`),
+    rebuild Pages and the APK.
+12. ✅ Guests: a random id + secret on the device, a nickname. ☐ Later: Sign in with Apple + Google.
+13. ✅ Invites: a 5-letter code, "Invite…" (share sheet / Web Share / clipboard), `?join=CODE` links open the web version
+    and join. ☐ Universal Links / App Links to open the installed app (needs files on the site's root domain).
+14. ✅ Lobby: open games list (live updates), join with one tap.
+    Tested: `apps/server/test/hub.test.ts` (8 tests) and two browsers end to end against a local server
+    (code, invite link, lobby, moves, reload mid-game, resign, Bo3 next game, leave, history).
 
 **Phase 4 — stores**
 15. ☐ Google Play ($25 once; a new personal account needs a closed test with ~12 testers for 14 days — start early),

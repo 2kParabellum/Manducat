@@ -1,6 +1,6 @@
 // Local game: the "truth" lives in the browser, the opponent is a bot or a second person at the same screen.
 import {
-  ABILITIES, applyAction, createGame, getPlayerView, isLegalAction, opponent, randomSeed, redactEvents, resign, startRecord, syncRecord,
+  applyAction, createGame, getPlayerView, isLegalAction, opponent, randomSeed, redactAction, redactEvents, resign, startRecord, syncRecord,
 } from '@manducat/core';
 import type { Action, CardIdentity, CharacterId, GameEvent, GameRecord, GameState, MoveThought, PerPlayer, Player, RecordPlayer } from '@manducat/core';
 import { STABLE_MODEL } from '@manducat/ai';
@@ -110,8 +110,7 @@ export class LocalSession implements GameSession {
     const events = applyAction(this.state, action);
     this.record.moves.push(thought ? { p: actor, a: action, ai: thought } : { p: actor, a: action });
     syncRecord(this.record, this.state);
-    const secret = action.type === 'ability' && ABILITIES[action.kind].secret && !this.reveal && actor !== this.viewer;
-    this.broadcast(events, actor, secret ? null : action);
+    this.broadcast(events, actor, redactAction(action, actor, this.viewer, { revealSecrets: this.reveal }));
     this.scheduleBot();
   }
 

@@ -8,7 +8,7 @@ import type { Action, CardIdentity, GameEvent, GameResult, Piece, Player, Player
 import { CHARACTER_INFO, abilityInfo } from '../content/characters';
 import { NAMES, describeEvent, describeResult, plural } from '../content/describe';
 import type { GameSession, SessionUpdate } from '../session/types';
-import { $, askConfirm, showToast, sleep } from './dom';
+import { $, askConfirm, escapeHtml, showToast, sleep } from './dom';
 import { effectsSig, makeBackEl, makeCardEl, makePeekEl, pieceSig } from './cards';
 import { installArtDefs, serpent } from './art';
 import type { SerpentMood } from './art';
@@ -54,6 +54,9 @@ export class GameScreen {
   private cellEls: HTMLDivElement[] = [];
   private readonly unsubscribe: () => void;
   private serpentSig = '';
+  /** Online: whose move it is and until when; the panel shows the seconds left. */
+  private clock: { player: Player; deadline: number } | null = null;
+  private clockTimer: ReturnType<typeof setInterval> | null = null;
   private readonly onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') this.cancelSelection(); };
   private readonly onResize = () => this.layout();
 
@@ -61,7 +64,7 @@ export class GameScreen {
     private readonly session: GameSession,
     private readonly onGameOver: (info: GameOverInfo) => void,
     private readonly guide?: Guide,
-    private readonly labels?: Record<Player, PanelLabel>,
+    private labels?: Record<Player, PanelLabel>,
   ) {
     installArtDefs();
     this.buildBoard();
@@ -80,10 +83,18 @@ export class GameScreen {
       this.queue.push(u);
       void this.pump();
     });
+    if (session.info.mode === 'online') this.clockTimer = setInterval(() => this.tickClock(), 500);
+  }
+
+  /** New panel labels (online: a nickname changed, the opponent went offline). */
+  relabel(labels: Record<Player, PanelLabel>): void {
+    this.labels = labels;
+    if (this.view && !this.disposed) this.render();
   }
 
   dispose(): void {
     this.disposed = true;
+    if (this.clockTimer) clearInterval(this.clockTimer);
     this.unsubscribe();
     document.removeEventListener('keydown', this.onKey);
     window.removeEventListener('resize', this.onResize);
@@ -94,8 +105,9 @@ export class GameScreen {
   // ---------- names and permissions ----------
 
   private name(p: Player): string {
-    const { mode, botSeat } = this.session.info;
+    const { mode, botSeat, names } = this.session.info;
     if (mode === 'ai') return p === botSeat ? 'AI' : 'You';
+    if (mode === 'online') return this.isLocal(p) ? 'You' : names?.[p] ?? NAMES[p];
     return NAMES[p];
   }
 
@@ -146,8 +158,8 @@ export class GameScreen {
       this.view = u.view;
       const ch = (p: Player) => CHARACTER_INFO[u.view.chars[p]].name;
       const first = this.name(u.view.turn);
-      const intro = this.session.info.mode === 'ai'
-        ? PLAYERS.map(p => `${this.name(p) === 'You' ? 'You are' : 'AI is'} ${NAMES[p]} (${ch(p)})`).join(', ')
+      const intro = this.session.info.mode !== 'hotseat'
+        ? PLAYERS.map(p => `${this.name(p) === 'You' ? 'You are' : `${this.name(p)} is`} ${NAMES[p]} (${ch(p)})`).join(', ')
         : `${NAMES.blue}: ${ch('blue')}, ${NAMES.red}: ${ch('red')}`;
       this.addLog('sys', `New game. ${intro}. ${first} ${first === 'You' ? 'move' : 'moves'} first.`);
       this.render();
@@ -155,6 +167,11 @@ export class GameScreen {
     }
     if (u.kind === 'thinking') {
       this.thinking = u.player;
+      this.render();
+      return;
+    }
+    if (u.kind === 'clock') {
+      this.clock = { player: u.player, deadline: u.deadline };
       this.render();
       return;
     }
@@ -230,7 +247,8 @@ export class GameScreen {
 
   private finish(r: GameResult, view: PlayerView): void {
     const { mode, botSeat } = this.session.info;
-    const title = mode === 'ai' ? (r.winner === botSeat ? 'AI wins' : 'Victory!') : `${NAMES[r.winner]} wins!`;
+    const title = mode === 'ai' ? (r.winner === botSeat ? 'AI wins' : 'Victory!')
+      : mode === 'online' ? (this.isLocal(r.winner) ? 'Victory!' : `${this.name(r.winner)} wins`) : `${NAMES[r.winner]} wins!`;
     if (mode !== 'hotseat') haptic(this.isLocal(r.winner) ? 'win' : 'lose');
     this.onGameOver({ title, titleClass: r.winner, reason: describeResult(r, view, p => this.name(p)), view, result: r });
   }
@@ -339,8 +357,8 @@ export class GameScreen {
     const v = this.view;
     if (!v || v.result) return;
     const { mode, localSeats } = this.session.info;
-    const loser = mode === 'ai' ? localSeats[0] : v.turn;
-    askConfirm(mode === 'ai' ? 'Surrender?' : `${NAMES[loser]} surrenders?`, () => this.session.resign(loser));
+    const loser = mode === 'hotseat' ? v.turn : localSeats[0];
+    askConfirm(mode === 'hotseat' ? `${NAMES[loser]} surrenders?` : 'Surrender?', () => this.session.resign(loser));
   }
 
   // ---------- rendering ----------
@@ -548,6 +566,20 @@ export class GameScreen {
     btn.classList.toggle('hidden', !c.button);
   }
 
+  private clockHtml(deadline: number): string {
+    const sec = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    return `<span class="clock${sec <= 10 ? ' low' : ''}" data-deadline="${deadline}">${sec}</span>`;
+  }
+
+  /** Updates the seconds left without redrawing the panels. */
+  private tickClock(): void {
+    for (const el of document.querySelectorAll<HTMLElement>('#screen-game .clock')) {
+      const sec = Math.max(0, Math.ceil((Number(el.dataset.deadline) - Date.now()) / 1000));
+      if (el.textContent !== String(sec)) el.textContent = String(sec);
+      el.classList.toggle('low', sec <= 10);
+    }
+  }
+
   private renderPanel(pl: Player, v: PlayerView, sel: Selection | null, guideHand: boolean): void {
     const p = v.turn;
     const left = this.leftSeat();
@@ -558,7 +590,8 @@ export class GameScreen {
     const label = this.labels?.[pl] ?? { name: this.name(pl) };
     const thinking = this.thinking === pl && !v.result;
     const pips = label.wins ? `<span class="pips">${'●'.repeat(label.wins[0])}${'○'.repeat(Math.max(0, label.wins[1] - label.wins[0]))}</span>` : '';
-    const nameHtml = `<span>${label.name}</span>${pips}${thinking ? '<span class="dots"></span>' : ''}`;
+    const clock = this.clock && this.clock.player === pl && pl === p && !v.result ? this.clockHtml(this.clock.deadline) : '';
+    const nameHtml = `<span>${escapeHtml(label.name)}</span>${pips}${thinking ? '<span class="dots"></span>' : ''}${clock}`;
     const nameEl = $(`name-${pl}`);
     if (nameEl.innerHTML !== nameHtml) nameEl.innerHTML = nameHtml;
     const ch = CHARACTER_INFO[v.chars[pl]];
