@@ -41,7 +41,7 @@ export const MODELS: Readonly<Record<ModelId, ModelDef>> = {
     name: 'Model C',
     description: 'Model B made faster, so it sees deeper in the same 2 s: pruning through flips, flip outcomes grouped into classes, a transposition table.',
     create: createBotC,
-    params: [WC, SC],
+    params: [WC, SC, WC.power],   // power: tune c.8=4 sets the value of a face-up 8
   },
 };
 
