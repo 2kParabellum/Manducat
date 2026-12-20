@@ -11,3 +11,6 @@ capacitor-cordova-ios-plugins
 # Generated Config files
 App/App/capacitor.config.json
 App/App/config.xml
+
+# Made by `cap sync` (a link into node_modules): GitHub Pages can not publish a repo with a dangling link
+App/CapApp-SPM/symlinks
