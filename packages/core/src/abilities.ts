@@ -219,11 +219,13 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDef>> = {
     id: 'strike',
     secret: false,
     noTarget: true,
-    // Not allowed while the Avenger leads on points (allowed on a tie)
-    targets: (g, p) => (g.scores[p] <= g.scores[opponent(p)] ? [NO_TARGET] : []),
+    // Only while the Avenger is behind on points (not on a tie)
+    targets: (g, p) => (g.scores[p] < g.scores[opponent(p)] ? [NO_TARGET] : []),
     apply(g, p, _i, ev) {
-      const pts = g.rules.strikePoints;
-      g.scores[p] += pts;
+      // The opponent loses strikePoints points (not below 0)
+      const opp = opponent(p);
+      const pts = Math.min(g.rules.strikePoints, g.scores[opp]);
+      g.scores[opp] -= pts;
       ev.push({ t: 'ability', p, kind: 'strike', pts });
     },
   },

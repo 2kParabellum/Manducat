@@ -9,7 +9,7 @@ export const DEFAULT_RULES: Readonly<RulesConfig> = Object.freeze<RulesConfig>({
   finalMoves: 10,
   abilityCooldown: 15,
   effectTurns: 5,
-  strikePoints: 2,
+  strikePoints: 3,
   stoneTurns: 3,
   mineTurns: 10,
   jesterChance: 0.5,
