@@ -68,6 +68,7 @@ apps/
 design/             art direction work (not part of the build): art.js (card SVG art, source of ui/art.ts), mockup.html, screens/
 tools/
   sim.ts            bot tournament for balancing
+  balance.py        overnight character balance on your own computer: round robin of sim.ts runs in parallel, resumable, writes balance-results.jsonl and a balance-report.md table
   first-move.ts     first-move advantage: bot self-play on paired deals (owners swapped), one JSON line per game
   replay.ts         a game record in the terminal; re-asks the AI at any position (--at N --think)
   inline-build.mjs  single-file build (GitHub Pages, embedded viewers) + the files of client/public next to it
