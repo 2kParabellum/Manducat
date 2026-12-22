@@ -24,7 +24,7 @@ export const W = {
   stall: 0.35,        // penalty per quiet move in a row (root only)
   repeat: 1.5,        // penalty for repeating a position (root only)
   ability: 2.2,       // value of a ready ability (spending it means 15 turns without it)
-  strikeReady: 0.5,   // ...the Avenger's ready strike: −3 points to the leader that should be taken, not saved
+  strikeReady: 0.5,   // ...the Avenger's ready strike: +3 points that should be taken, not saved
   mine: 1.2,          // own mine on the board
   mineAdj: 0.6,       // ...plus per enemy piece next to it
   scoutCard: 0.8,     // scout: per unknown card in the area

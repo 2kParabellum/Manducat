@@ -108,11 +108,11 @@ describe('Necromancer', () => {
 });
 
 describe('Avenger', () => {
-  it('takes 3 points from the opponent', () => {
+  it('adds 3 points to the Avenger, the opponent keeps its points', () => {
     const g = game({}, 'avenger', { scores: { blue: 5, red: 12 } });
     expect(abilityTargets(g, 'blue')).toEqual([NO_TARGET]);
     const ev = applyRaw(g, { type: 'ability', kind: 'strike', i: NO_TARGET });
-    expect(g.scores).toEqual({ blue: 5, red: 9 });
+    expect(g.scores).toEqual({ blue: 8, red: 12 });
     expect(ev).toContainEqual({ t: 'ability', p: 'blue', kind: 'strike', pts: 3 });
   });
 
@@ -123,11 +123,10 @@ describe('Avenger', () => {
     expect(abilityTargets(game({}, 'avenger', { scores: { blue: 5, red: 4 } }), 'blue')).toEqual([]);
   });
 
-  it('the opponent does not go below 0', () => {
-    const g = game({}, 'avenger', { scores: { blue: 0, red: 2 } });
-    const ev = applyRaw(g, { type: 'ability', kind: 'strike', i: NO_TARGET });
-    expect(g.scores.red).toBe(0);
-    expect(ev).toContainEqual({ t: 'ability', p: 'blue', kind: 'strike', pts: 2 });
+  it('can win the game by reaching 39', () => {
+    const g = game({}, 'avenger', { scores: { blue: 36, red: 38 } });
+    applyRaw(g, { type: 'ability', kind: 'strike', i: NO_TARGET });
+    expect(g.result).toEqual({ winner: 'blue', reason: 'score' });
   });
 });
 
