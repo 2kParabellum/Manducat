@@ -18,7 +18,8 @@ packages/
     pieces.ts        strength, points, "who beats whom"
     abilities.ts     characters and abilities (registry; one-cell, two-cell, area and no-target abilities);
                      currentAbility() — the ability a player can use now (the Jester's changes, see GameCore.jester)
-    enter.ts         shared helpers: a piece entering a cell (mines), a piece leaving the game (graveyard)
+    enter.ts         shared helpers: a piece entering a cell (mines), attacking a cell (shield, poison, Kamikaze),
+                     a piece leaving the game (graveyard), a Kamikaze destroying itself
     rules.ts         legal actions, action validation, Rule of Three Repeats ban
     engine.ts        game creation, applying actions, final countdown, game end
     view.ts          player view and event filtering
@@ -178,6 +179,8 @@ Several AI models live side by side in `packages/ai/src/models/`, each in its ow
 - *Safe escape* (`safeEscape`, evaluation): a threatened piece gets away only to an empty neighbor that no other enemy piece hits, or by capturing the attacker without being taken back; otherwise it counts as trapped (an 8 between two enemy 8s). **Off by default**: it slows the search (~30%) and lost games in the tournament.
 - Switches for experiments: `--tune c.classes=0`, `c.tt=0`, `c.probe=0`, `c.exactCorr=1`, `c.qThreats=0`, `c.safeEscape=1`; piece values by card: `c.8=4` (value of a face-up 8 on top of its points), `c.1=…`, `c.5=…`.
 - Known face-down cards (scouted, or turned face down by the Gravedigger — everybody saw them; such a card keeps its effects in `Concealed.effects`, public in views, counting down in `applyRaw`; `knowledge.ts` records them from the event) count a share of their combat value (`concealed`); the Gravedigger's area ability is root-only. A blessed card is worth `bless` more. The search does not model the Jester's future ability changes: it plays the current one.
+- A Kamikaze card is counted as a sure loss of its points (the opponent scores it either way), its threats as usual; capturing one gains nothing. Escapes are root-only and simulated roughly (the card becomes one more unknown face-down card: `simApply` puts it back into the pool). Jumps are searched at inner nodes (few targets), not in the quiescence search.
+- Randomness of the real game (the Escaper's random face-down card) comes from `ApplyContext.rng`, seeded in `applyAction` by the seed and the move number (so records replay exactly); AI simulations have no rng.
 - Rule-specific evaluation: a ready Avenger strike is worth little (`strikeReady`), so the bot takes the +3 points while behind instead of saving it; an own mine is worth less as it nears the end of its lifetime (`mineTurns`).
 
 **Next ideas.** Ability playbook (use cases of each ability as evaluation features and root plans, with puzzles); a cheaper (incremental) evaluation — it is now the main cost; information set search (ISMCTS) with determinization; weight tuning by self-play (`--tune`).

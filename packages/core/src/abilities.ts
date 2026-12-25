@@ -1,10 +1,10 @@
 // Characters and their abilities. To add a character: describe its ability in ABILITIES
 // (targets + apply) and add an entry to CHARACTERS. Texts and icons live in the client.
-import { BIT, CELLS, NEIGHBORS, SIZE, idx, reachable, scoutArea } from './board';
-import { enterCell } from './enter';
+import { BIT, CELLS, DIRS, NEIGHBORS, SIZE, idx, inside, rc, reachable, scoutArea } from './board';
+import { attackCell, enterCell } from './enter';
 import type { ApplyContext } from './enter';
-import { POWER, identityOf, keyOf } from './pieces';
-import type { AbilityId, Cell, CharacterId, GameCore, GameEvent, HiddenEffects, Piece, Player } from './types';
+import { POWER, canBeat, identityOf, keyOf } from './pieces';
+import type { AbilityId, Cell, CharacterId, Concealed, GameCore, GameEvent, HiddenEffects, Piece, Player } from './types';
 import { opponent } from './types';
 
 export interface AbilityDef {
@@ -40,18 +40,37 @@ const openOf = (g: GameCore, owner: Player, extra: (c: Piece) => boolean): numbe
   return res;
 };
 
+/**
+ * Jumper: where the card at i can jump — two cells away in a straight line, over any cell: an empty cell
+ * (a move) or a face-up enemy card it beats (a capture; not a stone card).
+ */
+export function jumpTargets(board: readonly Cell[], i: number): number[] {
+  const me = board[i];
+  if (!me || !me.faceUp || me.stone) return [];
+  const [r, c] = rc(i);
+  const res: number[] = [];
+  for (const [dr, dc] of DIRS) {
+    const nr = r + 2 * dr, nc = c + 2 * dc;
+    if (!inside(nr, nc)) continue;
+    const j = idx(nr, nc), t = board[j];
+    if (t === null || (t.faceUp && t.owner !== me.owner && !t.stone && canBeat(me, t))) res.push(j);
+  }
+  return res;
+}
+
 /** Gravedigger: face-up cards that can be turned face down (not stone, not summoned) in the 2×2 area at i. */
 const concealable = (g: GameCore, i: number): number[] =>
   scoutArea(i).filter(j => { const c = g.board[j]; return !!c && c.faceUp && !c.stone && !c.summoned; });
 
 /** Timed effects of a card (kept when the Gravedigger turns it face down), or undefined if it has none. */
 export function effectsOf(c: Piece): HiddenEffects | undefined {
-  if (!c.curse && !c.bless && !c.poison && !c.shield) return undefined;
+  if (!c.curse && !c.bless && !c.poison && !c.shield && !c.kamikaze) return undefined;
   const e: { -readonly [K in keyof HiddenEffects]: HiddenEffects[K] } = { owner: c.owner };
   if (c.curse) { e.curse = c.curse; e.curseTurns = c.curseTurns; }
   if (c.bless) e.bless = c.bless;
   if (c.poison) e.poison = c.poison;
   if (c.shield) e.shield = c.shield;
+  if (c.kamikaze) e.kamikaze = c.kamikaze;
   return e;
 }
 
@@ -228,6 +247,63 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDef>> = {
       ev.push({ t: 'ability', p, kind: 'strike', pts });
     },
   },
+  kamikaze: {
+    id: 'kamikaze',
+    secret: false,
+    // Own face-up cards, not M (it already beats everything), not already a Kamikaze
+    targets: (g, p) => openOf(g, p, c => c.value !== 'M' && !c.kamikaze),
+    apply(g, p, i, ev) {
+      const target = setPiece(g, i, { kamikaze: g.rules.kamikazeTurns });
+      ev.push({ t: 'ability', p, kind: 'kamikaze', i, target });
+    },
+  },
+  escape: {
+    id: 'escape',
+    secret: false,
+    // Own face-up cards (not stone, not summoned: a summoned card is not part of the army)
+    targets: (g, p) => openOf(g, p, c => !c.stone && !c.summoned),
+    apply(g, p, i, ev, _j, ctx) {
+      // The card turns face down (losing its effects) and changes places with a random face-down card:
+      // nobody knows where it went. Face-down cards that show kept effects (Gravedigger) are not picked,
+      // or their move would give the place away. No other face-down card: it just turns face down.
+      const c = g.board[i] as Piece;
+      ev.push({ t: 'ability', p, kind: 'escape', i, target: c });
+      const down: Concealed = { faceUp: false, owner: c.owner, value: c.value };
+      if (ctx?.rng) {
+        const cand: number[] = [];
+        g.board.forEach((x, j) => { if (x && !x.faceUp && !x.effects) cand.push(j); });
+        if (cand.length) {
+          const j = cand[Math.floor(ctx.rng() * cand.length)];
+          const { known: _known, ...other } = g.board[j] as Concealed;   // nobody knows that card any more
+          g.board[i] = other;
+          g.board[j] = down;
+          return;
+        }
+      }
+      // (AI simulations have no rng: the card just turns face down where it stands — an unknown card for them)
+      g.board[i] = down;
+    },
+  },
+  jump: {
+    // Jumper: one of your face-up cards jumps at once over the next cell — onto an empty cell or an enemy it beats
+    id: 'jump',
+    secret: false,
+    ordered: true,
+    targets(g, p) {
+      const res: number[] = [];
+      g.board.forEach((c, i) => { if (c && c.faceUp && c.owner === p && jumpTargets(g.board, i).length) res.push(i); });
+      return res;
+    },
+    partners: (g, _p, i) => jumpTargets(g.board, i),
+    apply(g, p, i, ev, j, ctx) {
+      const k = j!;
+      const piece = g.board[i] as Piece;
+      ev.push({ t: 'ability', p, kind: 'jump', i, j: k, target: piece });
+      if (g.board[k] !== null) return attackCell(g, p, i, k, ev);
+      g.board[i] = null;
+      return enterCell(g, p, k, piece, ctx ?? {}, ev);
+    },
+  },
   stone: {
     id: 'stone',
     secret: false,
@@ -265,6 +341,9 @@ export const CHARACTERS: Readonly<Record<CharacterId, CharacterDef>> = {
   jester: { id: 'jester', ability: null },
   monk: { id: 'monk', ability: 'bless' },
   gravedigger: { id: 'gravedigger', ability: 'conceal' },
+  kamikaze: { id: 'kamikaze', ability: 'kamikaze' },
+  escaper: { id: 'escaper', ability: 'escape' },
+  jumper: { id: 'jumper', ability: 'jump' },
 };
 
 export const CHARACTER_IDS = Object.keys(CHARACTERS) as CharacterId[];

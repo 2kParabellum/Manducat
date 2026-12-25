@@ -35,6 +35,7 @@ On your turn you do exactly one action:
   - A card beats any card of **equal or lower** strength.
   - **M** beats everything, and **everything beats M**. Capturing M gives **0 points**.
   - A **1 beats an 8** (even a cursed or blessed 8).
+  - A **Kamikaze** card beats any card (see Kamikaze).
 
 ## Winning
 
@@ -53,7 +54,7 @@ On your turn you do exactly one action:
 
 - Using an ability takes your whole turn and counts as a quiet move.
 - An ability is ready at the start of the game. After use it can be used again only **15 own turns later**.
-- Timed effects: poison and shield last **5 opponent turns**; Monk's blessing lasts **5 own turns** (not counting the turn given); Witch's curse lasts **5 turns of the cursed card's owner**; Gargoyle's stone lasts **3 turns of the Gargoyle's opponent**; a Miner's mine lives **10 of the Miner's own turns**.
+- Timed effects: poison and shield last **5 opponent turns**; Monk's blessing lasts **5 own turns** and Kamikaze **3 own turns** (not counting the turn given); Witch's curse lasts **5 turns of the cursed card's owner**; Gargoyle's stone lasts **3 turns of the Gargoyle's opponent**; a Miner's mine lives **10 of the Miner's own turns**.
 
 | Character | Ability |
 |---|---|
@@ -69,6 +70,9 @@ On your turn you do exactly one action:
 | **Avenger** | Avenges: the Avenger gets **+3 points**. Only while the Avenger is **behind** on points (not on a tie, not at 0:0). No target. Reaching 39 this way wins. |
 | **Monk** | Blesses one of **your own** face-up cards: **+3 strength** for **5 own turns** (its points don't change). Capturing does **not** lift it. Not on M, not on an already blessed card. On a **cursed** card the blessing only lifts the curse. A 1 still beats a blessed 8. |
 | **Gravedigger** | Turns **all face-up cards** of a 2×2 area face down — your own and the enemy's. Their effects (curse, blessing, poison, shield) **stay on them and keep counting down** while face down (both players see them); a flip brings the card back with what is left. Stone cards and summoned cards stay face up. Everybody saw what they were: remember it! Face-down cards block lines and can't be attacked; a flip brings them back (a face-down M goes to its owner's hand again). |
+| **Kamikaze** | Ignites one of **your own** face-up cards (not M) for **3 own turns** (not counting the turn given): it **beats any card**. Any attack by it destroys it — a capture (the attacker still scores the victim) or an attack reflected by a shield. At the end of its owner's 3rd turn it destroys itself anyway. Every time it is destroyed this way, the **opponent scores its value**. A Gravedigger can't save it: face down it keeps counting down and burns out too. |
+| **Escaper** | One of **your own** face-up cards (not stone, not summoned) **escapes**: it turns face down, loses its effects and changes places with a **random face-down card** — nobody knows where it went, not even its owner. The card from there now lies face down on its old cell. Face-down cards that show kept effects (Gravedigger) are never picked. With no face-down card left it just turns face down where it stands. An escaped M goes to its owner's hand when it is flipped, as usual. |
+| **Jumper** | One of **your own** face-up cards **jumps at once** two cells in a straight line, **over any cell** (empty, a card of any kind, face down or up): onto an **empty cell** (a move; a mine there blows it up) or onto a face-up **enemy card it beats** (a capture, as an attack: a shield reflects it, poison kills the jumper). Stone cards can't jump. |
 | **Jester** | Has no ability of its own: holds a **random ability of another character** (never Jack's "none"). At the start of the game it gets one at random. While it is **ready**, **after each of the Jester's own turns** it changes to another random one with a **50%** chance, so the opponent always sees which ability the Jester will have on its next turn. During the cooldown it doesn't change. The cooldown is the same as the ability's own. |
 | **Gargoyle** | Turns **any** face-up card — your own or the enemy's — to **stone** for **3 turns of the Gargoyle's opponent**: it can't move or attack, and it can't be captured (it still blocks line attacks). Stone cards can't be swapped. Use it to protect your card or to freeze an enemy attacker. |
 

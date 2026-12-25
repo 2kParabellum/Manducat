@@ -335,7 +335,7 @@ describe('Jester', () => {
       for (const p of ['blue', 'red'] as const) expect(JESTER_ABILITIES).toContain(currentAbility(g, p));
     }
     expect(JESTER_ABILITIES).not.toContain(null);
-    expect(JESTER_ABILITIES).toHaveLength(12);
+    expect(JESTER_ABILITIES).toHaveLength(15);
   });
 
   it('a ready ability changes after its own move about half the time, never to the same one', () => {
@@ -388,5 +388,127 @@ describe('Jester', () => {
       return seen;
     };
     expect(run()).toEqual(run());
+  });
+});
+
+describe('Kamikaze', () => {
+  it('beats any card; after a capture it destroys itself and the opponent scores it', () => {
+    const g = game({ 0: P('blue', '2'), 3: P('red', '8'), 35: P('red', '1') }, 'kamikaze');
+    expect(attackTargets(g.board, 0)).toEqual([]);
+    applyRaw(g, { type: 'ability', kind: 'kamikaze', i: 0 });
+    expect((g.board[0] as Piece).kamikaze).toBe(3);
+    redPass(g);
+    expect(attackTargets(g.board, 0)).toEqual([3]);
+    const ev = applyRaw(g, { type: 'attack', from: 0, to: 3 });
+    expect(g.scores).toEqual({ blue: 8, red: 2 });
+    expect(g.board[3]).toBeNull();
+    expect(g.board[0]).toBeNull();
+    expect(ev).toContainEqual(expect.objectContaining({ t: 'kamikaze', p: 'blue', i: 3, pts: 2 }));
+    expect(g.graveyard).toEqual([{ owner: 'red', value: '8' }, { owner: 'blue', value: '2' }]);
+  });
+
+  it('an attack reflected by a shield destroys it too', () => {
+    const g = game({ 0: P('blue', '5', { kamikaze: 2 }), 3: P('red', '8', { shield: 2 }) }, 'jack');
+    applyRaw(g, { type: 'attack', from: 0, to: 3 });
+    expect(g.board[0]).toBeNull();
+    expect(g.board[3]).toMatchObject({ value: '8', shield: 0 });
+    expect(g.scores.red).toBe(5);
+  });
+
+  it('a poisoned victim kills it once (no double points)', () => {
+    const g = game({ 0: P('blue', '5', { kamikaze: 2 }), 3: P('red', '8', { poison: 2 }) }, 'jack');
+    applyRaw(g, { type: 'attack', from: 0, to: 3 });
+    expect(g.scores).toEqual({ blue: 8, red: 5 });
+  });
+
+  it('destroys itself at the end of its owner\'s 3rd turn after the buff', () => {
+    const g = game({ 0: P('blue', '3'), 5: P('blue', '1'), 35: P('red', '1') }, 'kamikaze');
+    applyRaw(g, { type: 'ability', kind: 'kamikaze', i: 0 });
+    const left: number[] = [];
+    let boom = -1;
+    for (let k = 1; k <= 3; k++) {
+      redPass(g);
+      const ev = applyRaw(g, g.board[5] ? { type: 'move', from: 5, to: 11 } : { type: 'move', from: 11, to: 5 });
+      left.push((g.board[0] as Piece | null)?.kamikaze ?? 0);
+      if (ev.some(e => e.t === 'kamikaze')) boom = k;
+    }
+    expect(left).toEqual([2, 1, 0]);
+    expect(boom).toBe(3);
+    expect(g.board[0]).toBeNull();
+    expect(g.scores.red).toBe(3);
+  });
+
+  it('not on M or an already kamikaze card', () => {
+    const g = game({ 0: P('blue', 'M'), 1: P('blue', '2', { kamikaze: 1 }), 2: P('blue', '8') }, 'kamikaze');
+    expect(abilityTargets(g, 'blue')).toEqual([2]);
+  });
+
+  it('a concealed Kamikaze card keeps counting down and destroys itself face down', () => {
+    const g = game({ 0: P('blue', '5', { kamikaze: 1 }), 35: P('red', '1') }, 'gravedigger');
+    applyRaw(g, { type: 'ability', kind: 'conceal', i: 0 });   // blue's turn: the kamikaze ticks to 0
+    expect(g.board[0]).toBeNull();
+    expect(g.scores.red).toBe(5);
+  });
+});
+
+describe('Escaper', () => {
+  it('turns its card face down and swaps it with a random face-down card (effects are lost)', () => {
+    const s = createGame({ chars: { blue: 'escaper', red: 'jack' }, seed: 9 });
+    s.board[0] = P('blue', '8', { shield: 3 });
+    const before = s.board.map(c => (c && !c.faceUp ? `${c.owner}${c.value}` : null));
+    const ev = applyAction(s, { type: 'ability', kind: 'escape', i: 0 });
+    expect(ev).toContainEqual(expect.objectContaining({ t: 'ability', kind: 'escape', i: 0 }));
+    expect(s.board[0]).toMatchObject({ faceUp: false });
+    const j = s.board.findIndex((c, k) => k !== 0 && c && !c.faceUp && c.owner === 'blue' && c.value === '8' && before[k] !== 'blue8');
+    expect(j).toBeGreaterThan(0);
+    expect(s.board[j]).toEqual({ faceUp: false, owner: 'blue', value: '8' });
+    expect(`${(s.board[0] as { owner: string }).owner}${(s.board[0] as { value: string }).value}`).toBe(before[j]);
+    // Nobody sees where it went
+    expect(getPlayerView(s, 'blue').board[j]).toEqual({ faceUp: false });
+    expect(getPlayerView(s, 'blue').board[0]).toEqual({ faceUp: false });
+  });
+
+  it('with no face-down card it just turns face down', () => {
+    const g = game({ 0: P('blue', '5', { poison: 2 }), 35: P('red', '1') }, 'escaper');
+    applyRaw(g, { type: 'ability', kind: 'escape', i: 0 }, { rng: () => 0.5 });
+    expect(g.board[0]).toEqual({ faceUp: false, owner: 'blue', value: '5' });
+  });
+
+  it('not on stone or summoned cards; an escaped M goes to the hand when found', () => {
+    const g = game({ 0: P('blue', '5', { stone: 2 }), 1: P('blue', '3', { summoned: true }), 2: P('blue', 'M'), 35: P('red', '1') }, 'escaper');
+    expect(abilityTargets(g, 'blue')).toEqual([2]);
+    applyRaw(g, { type: 'ability', kind: 'escape', i: 2 });
+    applyRaw(g, { type: 'flip', i: 2 });
+    expect(g.hand.blue).toBe(1);
+  });
+});
+
+describe('Jumper', () => {
+  it('jumps two cells over any cell onto an empty cell', () => {
+    const g = game({ 0: P('blue', '2'), 1: HIDDEN('red', '8'), 6: P('red', '1'), 35: P('red', '1') }, 'jumper');
+    const jumps = listActions(g, 'blue').filter(a => a.type === 'ability');
+    expect(jumps).toEqual([{ type: 'ability', kind: 'jump', i: 0, j: 2 }, { type: 'ability', kind: 'jump', i: 0, j: 12 }]);
+    applyRaw(g, { type: 'ability', kind: 'jump', i: 0, j: 2 });
+    expect(g.board[0]).toBeNull();
+    expect(g.board[2]).toMatchObject({ owner: 'blue', value: '2' });
+  });
+
+  it('captures an enemy it beats by jumping onto it (a loud move); not one it can\'t beat', () => {
+    const g = game({ 0: P('blue', '5'), 1: P('blue', '1'), 2: P('red', '3'), 12: P('red', '8') }, 'jumper');
+    // From cell 0: over the own 1 onto the red 3 (beats it); not down onto the red 8
+    expect(listActions(g, 'blue').filter(a => a.type === 'ability' && a.i === 0)).toEqual([{ type: 'ability', kind: 'jump', i: 0, j: 2 }]);
+    g.quiet.blue = 4;
+    applyRaw(g, { type: 'ability', kind: 'jump', i: 0, j: 2 });
+    expect(g.board[2]).toMatchObject({ owner: 'blue', value: '5' });
+    expect(g.scores.blue).toBe(3);
+    expect(g.quiet.blue).toBe(0);
+  });
+
+  it('a jump onto an enemy mine blows up', () => {
+    const g = game({ 0: P('blue', '5') }, 'jumper');
+    g.mines[2] = BIT.red;
+    applyRaw(g, { type: 'ability', kind: 'jump', i: 0, j: 2 });
+    expect(g.board[2]).toBeNull();
+    expect(g.scores.red).toBe(5);
   });
 });

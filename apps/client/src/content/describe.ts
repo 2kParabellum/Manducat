@@ -73,11 +73,18 @@ export function describeEvent(e: GameEvent, view: PlayerView, name: NameFn): Eve
         msg += `turned face down: ${list}`;
       }
       else if (e.kind === 'swap') msg += `swapped ${coordName(e.i!)} and ${coordName(e.j!)}`;
+      else if (e.kind === 'kamikaze') msg += `ignited ${e.target!.value}${where} — it beats any card, and burns out in ${plural(view.rules.kamikazeTurns, 'turn')}`;
+      else if (e.kind === 'escape') msg += `${e.target!.value}${where} escaped among the face-down cards`;
+      else if (e.kind === 'jump') msg += `${e.target!.value} jumped ${coordName(e.i!)} → ${coordName(e.j!)}`;
       else if (e.kind === 'haste') msg += `${e.target!.value} ran ${coordName(e.i!)} → ${coordName(e.j!)}`;
       else if (e.kind === 'summon') msg += `summoned a 3${where}`;
       else if (e.kind === 'strike') msg += `avenged — +${plural(e.pts ?? 0, 'point')}`;
       else if (e.kind === 'stone') msg += `turned ${e.target!.owner === e.p ? 'own' : 'enemy'} ${e.target!.value}${where} to stone for ${plural(view.rules.stoneTurns, 'turn')}`;
       return { cls: e.p, log: msg + '.', toast: msg };
+    }
+    case 'kamikaze': {
+      const msg = `🔥 Kamikaze! ${card(e.piece)} on ${coordName(e.i)} burns out. +${e.pts} to ${name(opponent(e.p))}.`;
+      return { cls: opponent(e.p), log: msg, toast: msg };
     }
     case 'jester': {
       const ab = abilityInfo(e.kind);

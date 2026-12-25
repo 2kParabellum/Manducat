@@ -32,6 +32,9 @@ export interface Piece {
   readonly curseTurns?: number;
   /** Monk's blessing: owner's turns left on +3 strength (points are not changed). Capturing doesn't lift it. */
   readonly bless?: number;
+  /** Kamikaze: owner's turns left until the card destroys itself (the opponent scores it); it beats any card,
+   *  and any attack by it (a capture or a reflected one) destroys it too. */
+  readonly kamikaze?: number;
   /** Opponent turns left on the poison. */
   readonly poison?: number;
   /** Opponent turns left on the shield. */
@@ -55,6 +58,7 @@ export interface HiddenEffects {
   readonly bless?: number;
   readonly poison?: number;
   readonly shield?: number;
+  readonly kamikaze?: number;
 }
 
 /**
@@ -76,11 +80,11 @@ export type Cell = Piece | Concealed | null;
 
 export type AbilityId =
   | 'scout' | 'poison' | 'curse' | 'mine' | 'shield' | 'swap' | 'haste' | 'summon' | 'strike' | 'stone'
-  | 'bless' | 'conceal';
+  | 'bless' | 'conceal' | 'kamikaze' | 'escape' | 'jump';
 export type CharacterId =
   | 'jack' | 'scout' | 'poisoner' | 'witch' | 'miner' | 'defender'
   | 'swapper' | 'runner' | 'necromancer' | 'avenger' | 'gargoyle'
-  | 'jester' | 'monk' | 'gravedigger';
+  | 'jester' | 'monk' | 'gravedigger' | 'kamikaze' | 'escaper' | 'jumper';
 
 /** A player's action for the turn. */
 export type Action =
@@ -121,6 +125,8 @@ export interface RulesConfig {
   stoneTurns: number;
   /** Jester: chance that a ready ability changes after each of the Jester's own turns. */
   jesterChance: number;
+  /** Kamikaze: the card destroys itself after this many of its owner's turns. */
+  kamikazeTurns: number;
   /** Miner: a mine lives this many of the Miner's own turns, then blows up by itself (on its empty cell). */
   mineTurns: number;
   /** Each player's army: [value, count]. */
@@ -186,8 +192,10 @@ export type GameEvent =
   /** by — whose mine it was; pts — points the enemy miner scored; lost — points the owner lost on their own mine. */
   | { t: 'boom'; p: Player; i: number; piece: Piece; pts: number; by: Player; lost?: number }
   /** i and target are absent if the ability is secret (scout, mine) and the opponent sees the event. */
-  /** j — second cell of a swap, or where the Runner's card ran to; pts — points the Avenger's strike added; concealed — the Gravedigger's cards turned face down. */
+  /** j — second cell of a swap, or where the Runner's card ran / the Jumper's card jumped to; pts — points the Avenger's strike added; concealed — the Gravedigger's cards turned face down. */
   | { t: 'ability'; p: Player; kind: AbilityId; i?: number; j?: number; target?: Piece; pts?: number; concealed?: { i: number; piece: Piece }[] }
+  /** A Kamikaze card destroyed itself (after an attack, or when its time ran out); pts — what the opponent scored. */
+  | { t: 'kamikaze'; p: Player; i: number; piece: Piece; pts: number }
   /** The Jester's ability changed (public). */
   | { t: 'jester'; p: Player; kind: AbilityId }
   /** The final countdown has started: the game ends after this many own moves per player. */

@@ -113,7 +113,9 @@ export function evaluate(s: SimState, me: Player): number {
       continue;
     }
     open[nOpen++] = i;
-    v += (c.owner === me ? 1 : -1) * (W.power[c.value] - 0.25 * (c.curse ?? 0) + (c.bless ? W.bless : 0));
+    // A Kamikaze card is doomed: the opponent will score it (now or when it attacks), its threats are counted below
+    v += (c.owner === me ? 1 : -1) * (c.kamikaze ? -piecePoints(c, R)
+      : W.power[c.value] - 0.25 * (c.curse ?? 0) + (c.bless ? W.bless : 0));
     if (c.stone) continue;   // a stone card does not attack
     const rays = RAYS[i];
     for (let d = 0; d < 4; d++) {
@@ -127,6 +129,7 @@ export function evaluate(s: SimState, me: Player): number {
       if (t < 0) continue;
       const T = b[t];
       if (!T || !T.faceUp || T.owner === c.owner || T.stone || !canBeat(c, T)) continue;
+      if (T.kamikaze) continue;   // capturing a Kamikaze card changes nothing: its points go to the capturer anyway
       const full = piecePoints(T, R) + W.power[T.value];
       let g: number;
       if (c.owner === tm) {
@@ -134,7 +137,7 @@ export function evaluate(s: SimState, me: Player): number {
         if (T.shield) g = 0.3;
         else {
           g = full;
-          if (T.poison) g -= piecePoints(c, R) + W.power[c.value];
+          if (T.poison && !c.kamikaze) g -= piecePoints(c, R) + W.power[c.value];
           else if (piecePoints(T, R) > tmPts) tmPts = piecePoints(T, R);
         }
         if (g > tmGain) tmGain = g;
@@ -143,7 +146,7 @@ export function evaluate(s: SimState, me: Player): number {
       // The side not to move threatens T: can T get away (step aside or hit the attacker back)?
       const trapped = W.safeEscape ? !canGetAway(b, t, T, i, c) : !hasEmptyNeighbor(b, t) && !canBeat(T, c);
       if (T.shield) g = full * (trapped ? W.shieldTrapped : W.shieldFree);
-      else if (T.poison) g = full - piecePoints(c, R) - W.power[c.value];
+      else if (T.poison && !c.kamikaze) g = full - piecePoints(c, R) - W.power[c.value];
       else g = full;
       if (g > best[t]) { best[t] = g; bestTrapped[t] = trapped ? 1 : 0; }
     }
@@ -177,7 +180,7 @@ export function evaluate(s: SimState, me: Player): number {
     for (let yi = 0; yi < nOpen; yi++) {
       const y = open[yi];
       const B = b[y] as Piece;
-      if (A.owner === B.owner || B.shield || B.poison || B.stone || A.stone || !canBeat(A, B)) continue;
+      if (A.owner === B.owner || B.shield || B.poison || B.stone || B.kamikaze || A.stone || !canBeat(A, B)) continue;
       const br = ROW[y], bc = COL[y];
       const d = Math.abs(ar - br) + Math.abs(ac - bc);
       const aligned = ar === br || ac === bc ? 1 : 0.5;

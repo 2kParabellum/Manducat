@@ -9,6 +9,8 @@ export interface CharacterInfo {
   verb?: string;
   /** Hint while choosing a target. */
   hint?: string;
+  /** Two-cell abilities: hint while choosing the second cell. */
+  hint2?: string;
   desc(rules: RulesConfig): string;
 }
 
@@ -45,11 +47,13 @@ export const CHARACTER_INFO: Readonly<Record<CharacterId, CharacterInfo>> = {
   swapper: {
     name: 'Swapper', icon: '🔄', verb: 'Swap',
     hint: 'Choose a card, then a neighbouring card to swap it with',
+    hint2: 'Now choose a neighbouring card to swap with',
     desc: () => 'Swaps two neighbouring cards (up/down/left/right): yours, the opponent\'s or face-down ones. Effects travel with the cards. Stone cards can\'t be swapped.',
   },
   runner: {
     name: 'Runner', icon: '💨', verb: 'Run',
     hint: 'Choose your face-up card, then where it runs',
+    hint2: 'Now choose where it runs',
     desc: () => 'Your face-up card runs at once to any empty cell reachable along a free path (any distance, not through cards). No attack after the run. Mines only matter in the cell where it stops.',
   },
   necromancer: {
@@ -79,6 +83,22 @@ export const CHARACTER_INFO: Readonly<Record<CharacterId, CharacterInfo>> = {
     name: 'Gravedigger', icon: '⚰️', verb: 'Bury',
     hint: 'Choose a 2×2 area: its face-up cards are turned face down',
     desc: () => 'Turns all face-up cards in a 2×2 area face down — yours and the enemy\'s. Their effects stay and keep counting down; a flip brings the card back with what is left. Stone and summoned cards stay face up. Face-down cards can\'t be attacked: remember what was there!',
+  },
+  kamikaze: {
+    name: 'Kamikaze', icon: '🔥', verb: 'Ignite',
+    hint: 'Choose your face-up card (not M) to ignite',
+    desc: r => `Ignites your card for ${r.kamikazeTurns} of your turns: it beats any card. Any attack by it (a capture, or one a shield reflects) destroys it, and after ${r.kamikazeTurns} of your turns it destroys itself anyway — every time your opponent scores its points.`,
+  },
+  escaper: {
+    name: 'Escaper', icon: '🌫️', verb: 'Escape',
+    hint: 'Choose your face-up card to escape',
+    desc: () => 'Your face-up card turns face down and changes places with a random face-down card: nobody knows where it went, not even you. It loses its effects. With no face-down card left it just turns face down. Not on stone or summoned cards.',
+  },
+  jumper: {
+    name: 'Jumper', icon: '🐸', verb: 'Jump',
+    hint: 'Choose your face-up card, then where it jumps',
+    hint2: 'Now choose where it jumps (two cells away)',
+    desc: () => 'Your face-up card jumps at once two cells in a straight line, over any cell: onto an empty cell, or onto an enemy card it beats — then it captures it. A mine in the landing cell blows up.',
   },
 };
 

@@ -1,6 +1,6 @@
 // The game state as the AI sees it, and fast action application for simulations.
 import { BIT, CELLS, applyRaw, cardOfKey, fullPool, keyOf, opponent } from '@manducat/core';
-import type { Action, CardKey, Concealed, GameCore, PlayerView } from '@manducat/core';
+import type { Action, CardKey, Concealed, GameCore, Piece, PlayerView } from '@manducat/core';
 import type { Knowledge } from './knowledge';
 
 export interface SimState extends GameCore {
@@ -94,6 +94,13 @@ export function simApply(s: SimState, a: Action, key?: CardKey, forceMine?: bool
       n.hidden--;
       card = cardOfKey(key!);
     }
+  }
+  if (a.type === 'ability' && a.kind === 'escape') {
+    // The escaping card goes somewhere among the face-down cards: for the simulation it is one more unknown card
+    const c = s.board[a.i] as Piece;
+    n.pool = { ...n.pool };
+    n.pool[keyOf(c.owner, c.value)]++;
+    n.hidden++;
   }
   applyRaw(n, a, { card, forceMine });
   return n;
