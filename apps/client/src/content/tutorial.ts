@@ -47,15 +47,19 @@ const FIXED: Readonly<Record<number, CardIdentity>> = {
   [C.F2]: card('red', '5'),
 };
 
-const LAYOUT_SEED = 2026;
+/**
+ * Picked so the layout is kind to the player: your 8s (and 5s) lie far apart, and no 5 or 8 of yours starts
+ * next to (or, after the script, in line with) an enemy card that beats it. Checked by test/tutorial-check.ts.
+ */
+const LAYOUT_SEED = 205;
 
-function buildLayout(): CardIdentity[] {
+export function tutorialLayout(seed = LAYOUT_SEED): CardIdentity[] {
   const rest: CardIdentity[] = [];
   const left = (c: CardIdentity) => Object.values(FIXED).filter(f => f.owner === c.owner && f.value === c.value).length;
   const add = (c: CardIdentity, n: number) => { for (let k = n - left(c); k > 0; k--) rest.push(c); };
   for (const owner of ['blue', 'red'] as const) for (const [v, n] of DEFAULT_RULES.army) add(card(owner, v), n);
   add(card(null, 'G'), DEFAULT_RULES.gCount);
-  shuffle(rest, mulberry32(LAYOUT_SEED));
+  shuffle(rest, mulberry32(seed));
   const layout: CardIdentity[] = [];
   for (let i = 0; i < CELLS; i++) layout.push(FIXED[i] ?? rest.pop()!);
   return layout;
@@ -64,7 +68,7 @@ function buildLayout(): CardIdentity[] {
 const flip = (i: number): Action => ({ type: 'flip', i });
 
 export const TUTORIAL: TutorialScript = {
-  layout: buildLayout(),
+  layout: tutorialLayout(),
   intro: {
     title: 'Welcome to Manducat',
     text: 'All 36 cards lie <b>face down</b>: two armies of 15 cards (1, 2, 3, 5, 8 and M) and 6 gold cards. ' +

@@ -16,10 +16,11 @@ export const piecePoints = (c: Piece, rules: RulesConfig): number =>
   c.value === 'M' ? rules.mPoints : POWER[c.value];
 
 /**
- * Can a capture t. M beats everyone and everyone beats M. A real 1 beats a real
+ * Can a capture t. A Kamikaze card beats everyone. M beats everyone and everyone beats M. A real 1 beats a real
  * 8, even a cursed or blessed one. Otherwise strength must be at least equal.
  */
 export function canBeat(a: Piece, t: Piece): boolean {
+  if (a.kamikaze) return true;   // a Kamikaze card beats any card
   if (a.value === 'M' || t.value === 'M') return true;
   if (a.value === '1' && t.value === '8') return true;
   return strength(a) >= strength(t);

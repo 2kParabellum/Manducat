@@ -8,7 +8,7 @@ export function positionKey(g: GameCore): string {
   for (const c of g.board) {
     k += c === null ? '.' : !c.faceUp ? '#'
       : c.owner[0] + c.value + (c.curse || '') + (c.poison ? 'p' : '') + (c.shield ? 's' : '') +
-        (c.stone ? 'x' : '') + (c.bless ? 'b' : '') + ',';
+        (c.stone ? 'x' : '') + (c.bless ? 'b' : '') + (c.kamikaze ? 'k' : '') + ',';
   }
   return k;
 }
@@ -46,7 +46,8 @@ export class Knowledge {
         case 'ability':
           if (e.kind === 'mine' && e.p === enemy) this.enemyMined(view);
           else if (e.kind === 'summon' && e.i !== undefined) this.entered(e.i, events, prevMines);
-          else if (e.kind === 'haste' && e.j !== undefined) this.entered(e.j, events, prevMines);   // the Runner's card ran there
+          else if ((e.kind === 'haste' || e.kind === 'jump') && e.j !== undefined) this.entered(e.j, events, prevMines);   // ran / jumped there
+          else if (e.kind === 'escape' && e.i !== undefined) this.known.delete(e.i);   // a random face-down card took its place
           else if (e.kind === 'swap' && e.i !== undefined && e.j !== undefined) this.swapped(e.i, e.j);
           else if (e.kind === 'conceal' && e.concealed) {
             // The Gravedigger turned face-up cards face down: everybody saw what they were

@@ -17,9 +17,11 @@ import { simApply } from '../../belief';
 import type { SimState } from '../../belief';
 import { W, WIN_VALUE, evaluate } from './evaluate';
 
-/** Abilities that make sense deep in the search (scout, mines, swaps, summons, concealing and runs — many targets — only at the root). */
+/** Abilities that make sense deep in the search (scout, mines, swaps, summons, concealing and runs — many targets —
+ *  and escapes — simulated only roughly — only at the root). */
 export const tacticalAbility = (kind: AbilityId): boolean =>
-  kind !== 'scout' && kind !== 'mine' && kind !== 'swap' && kind !== 'summon' && kind !== 'conceal' && kind !== 'haste';
+  kind !== 'scout' && kind !== 'mine' && kind !== 'swap' && kind !== 'summon' && kind !== 'conceal' && kind !== 'haste' &&
+  kind !== 'escape';
 
 /** Hard time limit: when exceeded, the search is aborted by throwing ABORT. */
 export const ABORT = Symbol('abort');
@@ -132,12 +134,12 @@ function cellCode(c: Cell): number {
     if (!e) return k;
     // Effects kept by a concealed card (Gravedigger)
     return k | (Math.min(e.curseTurns ?? 0, 7) << 6) | (Math.min(e.bless ?? 0, 7) << 9) | (Math.min(e.poison ?? 0, 7) << 12) |
-      (Math.min(e.shield ?? 0, 7) << 15);
+      (Math.min(e.shield ?? 0, 7) << 15) | (Math.min(e.kamikaze ?? 0, 3) << 18);
   }
   return (1 << 22) | (c.owner === 'blue' ? 1 : 0) | (VALUE_CODE[c.value] << 1) | ((c.curse ?? 0) << 4) |
     (Math.min(c.curseTurns ?? 0, 7) << 5) | (Math.min(c.poison ?? 0, 7) << 8) | (Math.min(c.shield ?? 0, 7) << 11) |
     (Math.min(c.stone ?? 0, 7) << 17) | (c.summoned ? 1 << 20 : 0) | (c.stoneBy === 'blue' ? 1 << 21 : 0) |
-    (Math.min(c.bless ?? 0, 7) << 23);
+    (Math.min(c.bless ?? 0, 7) << 23) | (Math.min(c.kamikaze ?? 0, 3) << 26);
 }
 
 /** Hash of everything the search result depends on (sets h1, h2). */
@@ -528,7 +530,7 @@ export function actionValue(s: SimState, a: Action, depth: number, alpha: number
     const cell = s.board[a.i];
     if (cell && !cell.faceUp && !cell.known) return flipValue(s, a, depth, alpha, beta, ply);
   }
-  const enters = a.type === 'move' ? a.to : a.type === 'place' ? a.i : a.type === 'ability' && a.kind === 'haste' ? a.j! : -1;
+  const enters = a.type === 'move' ? a.to : a.type === 'place' ? a.i : a.type === 'ability' && (a.kind === 'haste' || (a.kind === 'jump' && s.board[a.j!] === null)) ? a.j! : -1;
   if (enters >= 0 && s.turn === me) {
     const r = s.risk[enters];
     if (r >= 1) return search(simApply(s, a, undefined, true), depth - 1, alpha, beta, ply + 1);

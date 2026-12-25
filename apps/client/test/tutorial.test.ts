@@ -1,26 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { applyAction, createGame, getPlayerView, isLegalAction, listActions } from '@manducat/core';
-import type { GameEvent, GameState } from '@manducat/core';
+import { applyAction, getPlayerView, listActions } from '@manducat/core';
 import { createBot } from '@manducat/ai';
 import { TUTORIAL, tutorialBotScript } from '../src/content/tutorial';
+import { layoutProblems, newGame, playScript } from './tutorial-check';
 import { tutorialScenario } from '../src/flow/tutorial';
-
-const newGame = (): GameState => createGame({ chars: { blue: 'jack', red: 'jack' }, seed: 1, layout: TUTORIAL.layout });
-
-/** Plays the scripted part and returns the events of every blue action. */
-function playScript(g: GameState): GameEvent[][] {
-  const blueEvents: GameEvent[][] = [];
-  const replies = tutorialBotScript(TUTORIAL);
-  TUTORIAL.steps.forEach((s, k) => {
-    expect(isLegalAction(g, 'blue', s.expect), `step ${k + 1}`).toBe(true);
-    blueEvents.push(applyAction(g, s.expect));
-    if (k < replies.length) {
-      expect(isLegalAction(g, 'red', replies[k]), `reply ${k + 1}`).toBe(true);
-      applyAction(g, replies[k]);
-    }
-  });
-  return blueEvents;
-}
 
 describe('tutorial', () => {
   it('the layout is a full regular deck', () => {
@@ -33,6 +16,10 @@ describe('tutorial', () => {
       blue1: 4, blue2: 3, blue3: 3, blue5: 2, blue8: 2, blueM: 1,
       red1: 4, red2: 3, red3: 3, red5: 2, red8: 2, redM: 1, G: 6,
     });
+  });
+
+  it('the layout is fair to the player', () => {
+    expect(layoutProblems(TUTORIAL.layout)).toEqual([]);
   });
 
   it('the script is legal and teaches every mechanic in order', () => {

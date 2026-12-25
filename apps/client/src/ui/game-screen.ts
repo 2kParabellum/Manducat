@@ -494,7 +494,7 @@ export class GameScreen {
 
     let hint = '';
     if (sel?.type === 'ability' && sel.first !== undefined) {
-      hint = (currentAbility(v, p) === 'haste' ? 'Now choose where it runs' : 'Now choose a neighbouring card to swap with') + ' · Esc to cancel';
+      hint = (abilityInfo(currentAbility(v, p)!).hint2 ?? '') + ' · Esc to cancel';
     }
     else if (sel?.type === 'ability') hint = (abilityInfo(currentAbility(v, p)!).hint ?? '') + ' · Esc to cancel';
     else if (sel?.type === 'hand') hint = 'Choose an empty cell for M · Esc to cancel';
