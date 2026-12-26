@@ -95,6 +95,14 @@ Goal: a smart Hard AI that is interesting to play against. Models are versioned 
    Fix after a second game (an M given away: 5×M, 8×5 and the 8 is trapped by a 1 stepping up): quiet threats at the
    first quiescence ply (`qThreats`, on). C vs B, 80 games on two seed sets: baseline 53:27, qThreats 53:27,
    qThreats + safe escape 46:34 → safe escape (`safeEscape`) is off. The puzzle is solved at depth 4, not at depth 3.
+   Fix after game reviews (the horizon effect: a 1 walked next to an enemy 8, an M placed where it is taken for nothing,
+   each to push a loss past the horizon): a root check of sacrifices (`sacCheck`, on, Hard only) — when the chosen move
+   gives a piece away, the 3 best moves and the best one that gives nothing away are searched one ply deeper.
+   Solves both positions (puzzles from the records in games/) and the old M puzzle that was marked as failing.
+   C with the check vs C without (Hard, 1 s/move, 80 games, paired deals): **39:41** (noise); the check runs on ~5% of
+   moves, changes ~1%, +3% time. The thought's depth now says when the move came from a cut-short deeper iteration.
+   Depth 3 in a game (Jumper vs Swapper) was not the new characters (same time with Jack): mid-game positions with many
+   face-up cards need ~3 s for depth 4 on a desktop, a phone is slower, so Hard stays at depth 3 there. ☐ Speed.
 6. ☐ Ability playbook: for every ability its real use cases as evaluation features / root plans + puzzles
    (e.g. Defender: shield an 8 and flip the cards around it; Witch: curse to turn a threat around; Miner: mine the escape cell).
 7. ☐ Model C: information set search (ISMCTS) with determinization, compare with B.

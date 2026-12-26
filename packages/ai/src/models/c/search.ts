@@ -71,6 +71,16 @@ export const SEARCH = {
   qThreats: 1,
   /** At most this many threat moves per quiescence node (the most valuable targets first). */
   qThreatMax: 4,
+  /**
+   * Root check of sacrifices (Hard only): when the chosen move walks a piece into a capture (a move, a placed M,
+   * a jump or a swap), the `sacMoves` best moves and the best one that gives nothing away are searched again
+   * `sacPlies` deeper, within `sacTime` budgets more. A piece given away with tempo can push a loss past the
+   * horizon (the horizon effect).
+   */
+  sacCheck: 1,
+  sacMoves: 3,
+  sacPlies: 1,
+  sacTime: 1,
 };
 const MAX_PLY = 64;
 

@@ -3,10 +3,12 @@
 // When a model gets better, new puzzles go here; a puzzle that is hard for the current model
 // is added with `fails: true` so it documents a known weakness without breaking the build.
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_RULES } from '@manducat/core';
-import type { Action, Cell, Piece, Player, PlayerView } from '@manducat/core';
+import { DEFAULT_RULES, getPlayerView, redactEvents, replayRecord } from '@manducat/core';
+import type { Action, Cell, GameRecord, Piece, Player, PlayerView } from '@manducat/core';
 import { STABLE_MODEL, createBot } from '../src';
 import type { ModelId } from '../src';
+import gameUs2y from '../../../games/20261222-013830-us2y.json';
+import game76gz from '../../../games/20261226-002257-76gz.json';
 
 const P = (owner: Player, value: Piece['value'], extra: Partial<Piece> = {}): Piece =>
   ({ faceUp: true, owner, value, ...extra });
@@ -128,10 +130,8 @@ const PUZZLES: Puzzle[] = [
         { owner: null, value: 'G' }, { owner: 'red', value: '3' }, { owner: 'red', value: '3' }],
     }, null),
     avoid: a => a.type === 'place' && a.i === 7,
-    // At depth 3 the last ply is the AI's own, so the trap is still past the horizon; with 2 s Hard gets into depth 4 here
-    // and plays 5×2 (F2×F1). Fixed at depth 3 by the safe-escape evaluation (c.safeEscape=1), which is off:
-    // it slows the search and lost games in the tournament.
-    fails: true,
+    // At depth 3 the last ply is the AI's own, so the trap is still past the horizon. Solved by the root check of
+    // sacrifices (c.sacCheck): the M placement gives a piece away, so the best moves are searched one ply deeper.
   },
 ];
 
@@ -148,5 +148,52 @@ describe(`puzzles (model ${STABLE_MODEL})`, () => {
       if (p.best) expect(p.best).toContainEqual(a);
       if (p.avoid) expect(p.avoid(a)).toBe(false);
     });
+  }
+});
+
+// Puzzles straight from game records in games/: the position before a move, with everything the AI
+// knew there (it is fed every view and event of the game up to that move, like `npm run replay -- --think`).
+interface RecordPuzzle {
+  name: string;
+  /** A record from games/ (imported above). */
+  game: unknown;
+  /** The move (1-based, as in `npm run replay`) to play. */
+  move: number;
+  avoid: (a: Action) => boolean;
+  depth: number;
+}
+
+const RECORD_PUZZLES: RecordPuzzle[] = [
+  {
+    name: 'horizon effect: no 1 walked next to an enemy 8 only to delay a loss',
+    // Blue (Gravedigger) played C3→C2: the red 8 at B2 just took the 1, and the loss it was meant to delay
+    // (a red flip of F2 and E2×F2) came anyway. Depth 5 alone picks the sacrifice; depth 6 doesn't.
+    game: gameUs2y, move: 47, depth: 5,
+    avoid: a => a.type === 'move' && a.from === 14 && a.to === 8,
+  },
+  {
+    name: 'horizon effect: no M placed where it is taken for nothing',
+    // Red (Swapper) placed its M at E4 next to the blue 8, to take the blue 2 at A3 with its 8 after the forced
+    // recapture: at depth 3 the refutation (the blue M placed at A4 traps that 8) is past the horizon.
+    game: game76gz, move: 24, depth: 3,
+    avoid: a => a.type === 'place' && a.i === 22,
+  },
+];
+
+function solveRecord(model: ModelId, p: RecordPuzzle): Action {
+  const rec = p.game as GameRecord;
+  const { states, events } = replayRecord(rec);
+  const me = rec.moves[p.move - 1].p;
+  const bot = createBot(me, 'hard', { model, random: () => 0.5, depth: p.depth });
+  bot.observe(getPlayerView(states[0], me), []);
+  for (let k = 0; k < p.move - 1; k++) bot.observe(getPlayerView(states[k + 1], me), redactEvents(events[k], me));
+  return bot.chooseAction(getPlayerView(states[p.move - 1], me));
+}
+
+describe(`puzzles from game records (model ${STABLE_MODEL})`, () => {
+  for (const p of RECORD_PUZZLES) {
+    it(p.name, () => {
+      expect(p.avoid(solveRecord(STABLE_MODEL, p))).toBe(false);
+    }, 30_000);
   }
 });

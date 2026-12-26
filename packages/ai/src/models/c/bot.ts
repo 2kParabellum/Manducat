@@ -1,13 +1,13 @@
 // Model C — iterative deepening: search depth 1, 2, 3… until the time budget runs out,
 // each iteration starts with the best moves of the previous one (that makes alpha-beta cut more).
-import { listActions } from '@manducat/core';
-import type { Action, MoveThought, Player, PlayerView } from '@manducat/core';
+import { attackTargets, listActions, opponent } from '@manducat/core';
+import type { Action, Cell, MoveThought, Player, PlayerView } from '@manducat/core';
 import type { Bot, BotOptions, Difficulty } from '../../bot';
 import { makeBelief, simApply } from '../../belief';
 import type { SimState } from '../../belief';
 import { Knowledge, positionKey } from '../../knowledge';
 import { W, WIN_VALUE } from './evaluate';
-import { ABORT, actionValue, beginSearch, nodeCount, scoutInfo, setDeadline } from './search';
+import { ABORT, SEARCH, actionValue, beginSearch, nodeCount, scoutInfo, setDeadline } from './search';
 
 interface DifficultyConfig {
   /** Deepest iteration. */
@@ -16,16 +16,22 @@ interface DifficultyConfig {
   budgetMs: number;
   /** Random noise added to move values (weaker play). */
   noise: number;
+  /** Check a chosen move that gives a piece away one ply deeper (SEARCH.sacCheck). */
+  sacCheck: boolean;
 }
 
 export const DIFFICULTY_C: Readonly<Record<Difficulty, DifficultyConfig>> = {
-  easy: { maxDepth: 1, budgetMs: 200, noise: 5 },
-  normal: { maxDepth: 2, budgetMs: 500, noise: 0.3 },
-  hard: { maxDepth: 30, budgetMs: 2000, noise: 0 },
+  easy: { maxDepth: 1, budgetMs: 200, noise: 5, sacCheck: false },
+  normal: { maxDepth: 2, budgetMs: 500, noise: 0.3, sacCheck: false },
+  hard: { maxDepth: 30, budgetMs: 2000, noise: 0, sacCheck: true },
 };
 
 /** Last search statistics (for debugging and tests). */
-export const lastSearch = { depth: 0, nodes: 0, ms: 0, value: 0, top: [] as { a: Action; v: number }[] };
+export const lastSearch = {
+  depth: 0, nodes: 0, ms: 0, value: 0, top: [] as { a: Action; v: number }[],
+  /** Root check of sacrifices: 0 not needed, 1 the move stood, 2 the move changed, 3 no time to finish. */
+  sac: 0,
+};
 
 export function createBotC(player: Player, difficulty: Difficulty, opts: BotOptions = {}): Bot {
   const knowledge = new Knowledge(player);
@@ -93,6 +99,7 @@ function choose(
   setDeadline(t0 + cfg.budgetMs);
   let roots: Root[] = actions.map(a => ({ a, adj: rootAdjust(s, view, k, a, lastMove), v: 0 }));
   let completed = 0;
+  let deeperBest = false;   // the best move comes from an iteration that was cut short (one ply deeper)
   try {
     for (let depth = 1; depth <= cfg.maxDepth; depth++) {
       const done: Root[] = [];
@@ -114,7 +121,11 @@ function choose(
       } catch (e) {
         if (e !== ABORT) throw e;
         // A partial iteration is still usable if it has searched the previous best move
-        if (done.length > 0) roots = mergePartial(done, roots);
+        if (done.length > 0) {
+          const merged = mergePartial(done, roots);
+          deeperBest = merged[0].a !== roots[0].a;
+          roots = merged;
+        }
         break;
       }
       done.sort((x, y) => y.v - x.v);
@@ -130,14 +141,81 @@ function choose(
     // Not even depth 1 finished (extremely short budget): fall back to the root corrections
     roots.forEach(r => { r.v = r.adj; });
   }
+  let depth = completed + (deeperBest ? 1 : 0);
+  lastSearch.sac = 0;
+  if (cfg.sacCheck && SEARCH.sacCheck && completed > 0 && Math.abs(roots[0].v) < WIN_VALUE / 2) {
+    const checked = checkSacrifice(s, roots, depth + SEARCH.sacPlies, t0 + cfg.budgetMs * (1 + SEARCH.sacTime));
+    if (checked) {
+      lastSearch.sac = checked[0].a === roots[0].a ? 1 : 2;
+      roots = checked;
+      depth += SEARCH.sacPlies;
+    }
+  }
   for (const r of roots) r.v += (random() - 0.5) * cfg.noise;
   roots.sort((x, y) => y.v - x.v);
-  lastSearch.depth = completed;
+  lastSearch.depth = depth;
   lastSearch.nodes = nodeCount();
   lastSearch.ms = Date.now() - t0;
   lastSearch.value = roots[0].v;
   lastSearch.top = roots.slice(0, 8).map(r => ({ a: r.a, v: Math.round(r.v * 100) / 100 }));
   return roots[0].a;
+}
+
+/** Cells of `victim`'s face-up pieces that the other side can capture right now. */
+function capturable(board: readonly Cell[], victim: Player): Set<number> {
+  const res = new Set<number>();
+  const hunter = opponent(victim);
+  for (let i = 0; i < board.length; i++) {
+    const c = board[i];
+    if (c && c.faceUp && c.owner === hunter) for (const t of attackTargets(board, i)) res.add(t);
+  }
+  return res;
+}
+
+/** Does this non-capturing action leave one of my pieces open to a capture that wasn't there before? */
+function givesAway(s: SimState, a: Action, before: Set<number>): boolean {
+  if (a.type === 'flip' || a.type === 'attack') return false;   // captures: the quiescence search plays exchanges out
+  let t: SimState;
+  try { t = simApply(s, a); } catch { return false; }
+  if (t.result) return false;
+  for (const i of capturable(t.board, s.turn)) if (!before.has(i)) return true;
+  return false;
+}
+
+/**
+ * The horizon effect: a move that gives a piece away with tempo can push a loss past the horizon, and then
+ * it looks best by a hair. When the chosen move gives a piece away, the best few moves and the best move that
+ * gives nothing away are searched again deeper; the deeper result decides. Returns the new root order, or null
+ * (no check needed, or no time for it).
+ */
+function checkSacrifice(s: SimState, roots: Root[], depth: number, deadline: number): Root[] | null {
+  const before = capturable(s.board, s.turn);
+  if (!givesAway(s, roots[0].a, before)) return null;
+  const cands = roots.slice(0, SEARCH.sacMoves);
+  const alt = roots.slice(1, 16).find(r => !givesAway(s, r.a, before));
+  if (alt && !cands.includes(alt)) cands.push(alt);
+  if (cands.length < 2) return null;
+  setDeadline(deadline);
+  try {
+    const done: Root[] = [];
+    let bestTotal = -Infinity;
+    for (const r of cands) {
+      const total = actionValue(s, r.a, depth, bestTotal - r.adj, Infinity, 0) + r.adj;
+      if (total > bestTotal) { bestTotal = total; done.push({ ...r, v: total }); }
+      else done.push({ ...r, v: Math.min(total, bestTotal) - FAIL_LOW_GAP });
+    }
+    done.sort((x, y) => y.v - x.v);
+    // The other moves were searched shallower: keep them below the checked ones
+    const low = done[done.length - 1].v;
+    const rest = roots.filter(r => !cands.includes(r)).map(r => ({ ...r, v: Math.min(r.v, low - FAIL_LOW_GAP) }));
+    return [...done, ...rest];
+  } catch (e) {
+    if (e !== ABORT) throw e;
+    lastSearch.sac = 3;
+    return null;
+  } finally {
+    setDeadline(Infinity);
+  }
 }
 
 /**
