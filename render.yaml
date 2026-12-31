@@ -9,4 +9,5 @@ services:
     healthCheckPath: /health
     autoDeploy: true
     buildFilter:
-      paths: [apps/server/**, packages/**, package-lock.json, Dockerfile]
+      # Only what the server is built from: a redeploy restarts it and ends running games.
+      paths: [apps/server/**, packages/core/**, packages/protocol/**, package-lock.json, Dockerfile]
