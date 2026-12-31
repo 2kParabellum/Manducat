@@ -199,7 +199,7 @@ The `Bot` interface stays the same for every model.
 - **Leaving** a game resigns it and ends the series; leaving a waiting room closes it.
 - **Invites.** `…/Manducat/?join=CODE` (the web version) opens the room; in the app "Invite…" opens the share sheet (`@capacitor/share`), on the web the Web Share API or the clipboard. Opening such links in the installed app (Universal Links / App Links) needs files on the site's root domain — later.
 - **Records.** At each game's end the server sends both players the full `GameRecord` (mode 'online', nicknames); the client marks its own color (`me`) and saves it in the history.
-- **Server URL.** Built in at build time (`VITE_SERVER_URL`, `online/config.ts`); Settings → Online server overrides it for testing; the dev build uses `ws://<host>:2567/ws`.
+- **Server URL.** Built in at build time (`VITE_SERVER_URL` in `apps/client/.env.production`, now the Render service `wss://manducat-server.onrender.com/ws`; `online/config.ts`); Settings → Online server overrides it for testing; the dev build uses `ws://<host>:2567/ws`.
 
 **Matchmaking.** A rating-based queue would be one more hub feature over the same rooms. The core doesn't change.
 

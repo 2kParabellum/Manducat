@@ -1,10 +1,10 @@
 # Render Blueprint for the online server (render.com → New → Blueprint → this repository).
-# The free plan sleeps after 15 minutes without traffic: the first connection then waits ~1 minute.
+# Starter plan ($7/month): always on (the free plan sleeps after 15 minutes without traffic).
 services:
   - type: web
     name: manducat-server
     runtime: docker
-    plan: free
+    plan: starter
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     autoDeploy: true

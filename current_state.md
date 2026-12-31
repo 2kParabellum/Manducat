@@ -37,9 +37,12 @@ Order: PWA → Capacitor apps → online play (server, invites, lobby) → store
 9. ✅ 60 s per move, loss on timeout; reconnection (backoff, at once on returning to the app, ping check), the seat is
    kept, a restarted app goes back to its room; empty rooms dropped after 5 min.
 10. ✅ Series and rematch on the server; both players get the record (mode 'online', nicknames) in their history.
-11. ⏳ Hosting: `Dockerfile` (checked step by step; no Docker daemon here) and `render.yaml`. Needs an account
-    (Render free / Fly.io / a VPS) — then put the address into `apps/client/.env.production` (`VITE_SERVER_URL`),
-    rebuild Pages and the APK.
+11. ✅ Hosting: Render Starter ($7/month, always on) from `render.yaml` + `Dockerfile`, auto-deploys from `main`:
+    `https://manducat-server.onrender.com` (`/health`). Its address is in `apps/client/.env.production`
+    (`VITE_SERVER_URL=wss://manducat-server.onrender.com/ws`), so GitHub Pages and the APK connect to it.
+    The two-browser test passed against it (room, lobby, invite link, moves, reload, resign, Bo3, leave, history).
+    ⏳ Play on two real phones. ☐ Before the stores: an own domain (the server can move without an app update) and
+    restarts that keep running games (a deploy now ends them).
 12. ✅ Guests: a random id + secret on the device, a nickname. ☐ Later: Sign in with Apple + Google.
 13. ✅ Invites: a 5-letter code, "Invite…" (share sheet / Web Share / clipboard), `?join=CODE` links open the web version
     and join. ☐ Universal Links / App Links to open the installed app (needs files on the site's root domain).
