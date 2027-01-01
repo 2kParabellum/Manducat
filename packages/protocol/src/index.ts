@@ -55,6 +55,8 @@ export interface LobbyGame {
   code: string;
   host: string;
   bestOf: BestOf;
+  /** How long the host has been waiting, in seconds, when the list was sent. */
+  waitS?: number;
 }
 
 export type ClientMsg =
@@ -64,6 +66,8 @@ export type ClientMsg =
   | { t: 'create'; bestOf: BestOf; open: boolean; deck: CharacterId[] }
   | { t: 'join'; code: string; deck: CharacterId[] }
   | { t: 'leave' }
+  /** The host, while waiting: show the game in the open games list or hide it (private: by link or code only). */
+  | { t: 'visibility'; open: boolean }
   /** Receive the list of open games (and its changes) or stop. */
   | { t: 'lobby'; watch: boolean }
   /** n: the move number the client saw; a stale action is ignored. */

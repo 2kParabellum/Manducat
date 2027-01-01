@@ -36,7 +36,7 @@
     </div>
   </section>
 
-  <!-- ONLINE: name, new game, join by code, open games -->
+  <!-- ONLINE: the choice — create, join, invite a friend, ranked (later) -->
   <section id="screen-online" class="screen top">
     <div class="screen-head">
       <button class="btn small" id="btn-online-back" data-back>← Menu</button>
@@ -47,7 +47,28 @@
       <label class="field">Your name<input id="online-name" maxlength="16" placeholder="Player" spellcheck="false" autocomplete="nickname"></label>
       <p class="hint warn" id="online-noserver" hidden>Online play is not set up in this version yet (Settings → Online server).</p>
       <p class="hint warn" id="online-problem" hidden></p>
-      <div class="opt-title">New game</div>
+      <div class="choices">
+        <button class="choice primary" id="btn-online-create"><b>Create game</b><small>Set it up and wait for an opponent</small></button>
+        <button class="choice" id="btn-online-join"><b>Join game</b><small id="online-join-sub">Open games, or a code from a friend</small><span class="badge" id="online-join-badge" hidden></span></button>
+        <button class="choice" id="btn-online-invite"><b>Invite a friend</b><small>A private game: send the link in one tap</small></button>
+        <button class="choice" id="btn-online-ranked" disabled><b>Ranked</b><small>Soon: matchmaking by rating</small></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ONLINE: create a game -->
+  <section id="screen-online-create" class="screen top">
+    <div class="screen-head">
+      <button class="btn small" id="btn-create-back" data-back>← Online</button>
+      <h2>Create game</h2>
+    </div>
+    <div class="panel online">
+      <div class="opt-title">Who can join</div>
+      <div class="opt-group" id="online-visibility">
+        <button class="opt" data-value="public">Public<small>in the open games</small></button>
+        <button class="opt" data-value="private">Private<small>by link or code</small></button>
+      </div>
+      <div class="opt-title">Format</div>
       <div class="opt-group" id="online-format">
         <button class="opt" data-value="1">Single<small>one game</small></button>
         <button class="opt" data-value="3">Bo3<small>first to 2</small></button>
@@ -55,13 +76,21 @@
       </div>
       <p class="hint">You play with your deck: <span id="online-deck"></span>. A single game uses its first character.</p>
       <div class="menu-buttons row">
-        <button class="btn primary" id="btn-online-invite">Invite a friend</button>
-        <button class="btn" id="btn-online-open">Open game</button>
+        <button class="btn primary" id="btn-create-go">Create game</button>
       </div>
-      <div class="opt-title">Join by code</div>
+    </div>
+  </section>
+
+  <!-- ONLINE: join a game — a code, or one of the open games -->
+  <section id="screen-online-join" class="screen top">
+    <div class="screen-head">
+      <button class="btn small" id="btn-join-back" data-back>← Online</button>
+      <h2>Join game</h2>
+    </div>
+    <div class="panel online">
       <div class="online-join">
         <input id="online-code" placeholder="Code" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false">
-        <button class="btn" id="btn-online-join">Join</button>
+        <button class="btn" id="btn-join-code">Join</button>
       </div>
       <div class="opt-title">Open games</div>
       <div class="lobby-list" id="lobby-list"></div>
@@ -72,12 +101,13 @@
   <section id="screen-room" class="screen">
     <div class="panel room">
       <div class="victory-kicker" id="room-kicker"></div>
-      <h2>Waiting for an opponent</h2>
-      <div class="room-code" id="room-code"></div>
+      <h2>Waiting for an opponent<span class="wait-dots"></span></h2>
+      <button class="room-code" id="room-code" title="Copy the code"></button>
       <p class="hint" id="room-hint"></p>
+      <label class="room-public"><input type="checkbox" id="room-public"> Show in the open games</label>
       <div class="menu-buttons">
-        <button class="btn primary" id="btn-room-invite">Invite…</button>
-        <button class="btn" id="btn-room-copy">Copy code</button>
+        <button class="btn primary" id="btn-room-invite">Invite a friend…</button>
+        <button class="btn" id="btn-room-copy">Copy link</button>
         <button class="btn" id="btn-room-cancel" data-back>Cancel</button>
       </div>
     </div>

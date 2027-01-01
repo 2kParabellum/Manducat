@@ -146,6 +146,7 @@ export class Hub {
         return;
       }
       case 'act': return me.room?.act(me, msg.a, msg.n);
+      case 'visibility': return me.room?.setOpen(me, !!msg.open);
       case 'resign': return me.room?.resign(me);
       case 'next': return me.room?.next(me);
       default: return fail('bad', 'Unknown message');
@@ -180,7 +181,10 @@ export class Hub {
   }
 
   lobby(): LobbyGame[] {
-    return [...this.rooms.values()].filter(r => r.listed).map(r => ({ code: r.code, host: r.hostName, bestOf: r.bestOf }));
+    const now = Date.now();
+    return [...this.rooms.values()].filter(r => r.listed)
+      .sort((x, y) => x.createdAt - y.createdAt)
+      .map(r => ({ code: r.code, host: r.hostName, bestOf: r.bestOf, waitS: Math.round((now - r.createdAt) / 1000) }));
   }
 
   private lobbyMsg(): ServerMsg {

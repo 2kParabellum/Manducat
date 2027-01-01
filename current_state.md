@@ -48,6 +48,9 @@ Order: PWA → Capacitor apps → online play (server, invites, lobby) → store
 13. ✅ Invites: a 5-letter code, "Invite…" (share sheet / Web Share / clipboard), `?join=CODE` links open the web version
     and join. ☐ Universal Links / App Links to open the installed app (needs files on the site's root domain).
 14. ✅ Lobby: open games list (live updates), join with one tap.
+    Online screens (as in chess apps): Create game (public/private, format) / Join game (code or the open games list,
+    one tap, how long each waits) / Invite a friend (private room + share in one tap) / Ranked (soon). The waiting
+    host can switch public/private. Rematch: "X wants a rematch" → "Accept rematch"; colors swap every game.
     The app is online from the start: the menu shows players online and open games, the Online button a badge;
     when it cannot connect, the Online screen says why (no internet / server not reachable from this network /
     WebSocket blocked). ⏳ One Android phone never connects (app and browser) while a PC and an iPhone do — the
@@ -59,7 +62,7 @@ Order: PWA → Capacitor apps → online play (server, invites, lobby) → store
 15. ☐ Google Play ($25 once; a new personal account needs a closed test with ~12 testers for 14 days — start early),
     App Store ($99/year, Xcode on a Mac or a cloud build; TestFlight first).
 
-**Later:** quick match queue, rating (Elo/Glicko on the server), friends, push invites (FCM/APNs), achievements.
+**Later:** Ranked (the tile is there): quick match queue, rating (Elo/Glicko on the server), friends, push invites (FCM/APNs), achievements.
 
 ## Art direction (in progress)
 

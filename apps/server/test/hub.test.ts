@@ -69,6 +69,41 @@ describe('online hub', () => {
     expect(watcher.last('lobby')!.online).toBe(2);
   });
 
+  it('lets the waiting host make the game public or private, and tells how long it waits', async () => {
+    const hub = new Hub();
+    const watcher = new Device(hub, 'watcher-device').connect();
+    watcher.send({ t: 'lobby', watch: true });
+    const host = new Device(hub, 'host-device').connect('Ana');
+    host.send({ t: 'create', bestOf: 1, open: false, deck: [...DECK] as never });
+    await flush();
+    expect(hub.lobby()).toEqual([]);
+    vi.advanceTimersByTime(65_000);
+    host.send({ t: 'visibility', open: true });
+    await flush();
+    expect(host.room.open).toBe(true);
+    expect(watcher.last('lobby')!.games).toEqual([{ code: host.room.code, host: 'Ana', bestOf: 1, waitS: 65 }]);
+    // Only the host, only while waiting
+    const guest = new Device(hub, 'guest-device').connect('Bo');
+    guest.send({ t: 'visibility', open: false });
+    expect(hub.lobby()).toHaveLength(1);
+    host.send({ t: 'visibility', open: false });
+    await flush();
+    expect(watcher.last('lobby')!.games).toEqual([]);
+  });
+
+  it('swaps colors every game of a room (series and rematch)', () => {
+    const hub = new Hub();
+    const { host, guest } = startGame(hub, 3);
+    const first = host.color;
+    host.send({ t: 'resign' });
+    host.send({ t: 'next' }); guest.send({ t: 'next' });
+    expect(host.room.phase).toBe('playing');
+    expect(host.color).not.toBe(first);
+    guest.send({ t: 'resign' });
+    host.send({ t: 'next' }); guest.send({ t: 'next' });
+    expect(host.color).toBe(first);
+  });
+
   it('creates a room, lists it in the lobby, starts a game when someone joins', async () => {
     const hub = new Hub();
     const watcher = new Device(hub, 'watcher-device').connect();
@@ -77,7 +112,7 @@ describe('online hub', () => {
     host.send({ t: 'create', bestOf: 3, open: true, deck: ['miner', 'jack', 'witch'] });
     expect(host.room.phase).toBe('waiting');
     await flush();
-    expect(watcher.last('lobby')!.games).toEqual([{ code: host.room.code, host: 'Ana', bestOf: 3 }]);
+    expect(watcher.last('lobby')!.games).toEqual([{ code: host.room.code, host: 'Ana', bestOf: 3, waitS: 0 }]);
 
     const guest = new Device(hub, 'guest-device').connect('Bo');
     guest.send({ t: 'join', code: host.room.code, deck: [...DECK] as never });

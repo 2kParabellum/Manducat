@@ -47,11 +47,13 @@ export class Room {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
   private done = false;
+  /** When the host started waiting (the lobby shows how long). */
+  readonly createdAt = Date.now();
 
   constructor(
     readonly code: string,
     readonly bestOf: BestOf,
-    readonly open: boolean,
+    public open: boolean,
     host: Member,
     deck: CharacterId[],
     private readonly hooks: RoomHooks,
@@ -64,6 +66,14 @@ export class Room {
   get hostName(): string { return this.seats.a!.member.name; }
   /** Shown in the lobby: open, waiting, the host is connected. */
   get listed(): boolean { return this.open && this.phase === 'waiting' && this.seats.a!.member.online; }
+
+  /** The host shows the waiting game in the lobby or hides it. */
+  setOpen(m: Member, open: boolean): void {
+    if (this.sideOf(m) !== 'a' || this.phase !== 'waiting' || this.open === open) return;
+    this.open = open;
+    this.broadcastRoom();
+    this.hooks.lobbyChanged();
+  }
 
   sideOf(m: Member): Side | null {
     return SIDES.find(s => this.seats[s]?.member === m && !this.seats[s]!.left) ?? null;
@@ -185,7 +195,8 @@ export class Room {
   private startGame(): void {
     const series = this.series!;
     const chars = seriesChars(series);
-    const aColor: Player = Math.random() < 0.5 ? 'blue' : 'red';
+    // The first game's colors are drawn; after that they swap every game (the next series game and a rematch)
+    const aColor: Player = this.colors ? this.colors.b : Math.random() < 0.5 ? 'blue' : 'red';
     this.colors = { a: aColor, b: opponent(aColor) };
     const byColor = { [aColor]: chars.a, [opponent(aColor)]: chars.b } as Record<Player, CharacterId>;
     this.state = createGame({ chars: byColor, seed: randomSeed() });

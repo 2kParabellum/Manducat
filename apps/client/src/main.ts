@@ -323,7 +323,7 @@ function init(): void {
   $('btn-setup-back').onclick = () => showScreen('menu');
   $('btn-setup-start').onclick = startQuick;
   $('btn-online').onclick = () => online.open();
-  $('menu-online').onclick = () => online.open();
+  $('menu-online').onclick = () => online.openFromMenu();
   $('btn-to-menu').onclick = () => {
     if (online.active) return online.leaveGame();
     const exit = context.kind === 'quick' ? toMenu : openCampaign;
@@ -339,7 +339,7 @@ init();
 const joinCode = new URLSearchParams(location.search).get('join');
 if (joinCode) {
   history.replaceState(null, '', location.pathname);
-  online.openJoin(joinCode);
+  online.joinLink(joinCode);
 } else {
   online.goOnline();
 }
