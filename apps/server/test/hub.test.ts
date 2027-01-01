@@ -51,6 +51,24 @@ describe('online hub', () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });
 
+  it('tells lobby watchers how many players are online, gathering changes', async () => {
+    const hub = new Hub({ countDelayMs: 1000 });
+    const watcher = new Device(hub, 'watcher-device').connect();
+    watcher.send({ t: 'lobby', watch: true });
+    expect(watcher.last('lobby')!.online).toBe(1);
+    const a = new Device(hub, 'a-device').connect();
+    new Device(hub, 'b-device').connect();
+    const before = watcher.got.length;
+    vi.advanceTimersByTime(999); await flush();
+    expect(watcher.got.length).toBe(before);
+    vi.advanceTimersByTime(1); await flush();
+    expect(watcher.last('lobby')!.online).toBe(3);
+    expect(watcher.got.length).toBe(before + 1);
+    a.drop();
+    vi.advanceTimersByTime(1000); await flush();
+    expect(watcher.last('lobby')!.online).toBe(2);
+  });
+
   it('creates a room, lists it in the lobby, starts a game when someone joins', async () => {
     const hub = new Hub();
     const watcher = new Device(hub, 'watcher-device').connect();

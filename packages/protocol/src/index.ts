@@ -81,7 +81,8 @@ export type ServerMsg =
   | { t: 'room'; room: RoomInfo }
   /** This player is no longer in a room (left, or it closed). */
   | { t: 'closed'; reason: 'left' | 'expired' }
-  | { t: 'lobby'; games: LobbyGame[] }
+  /** Open games, and how many players are connected (the menu shows both). */
+  | { t: 'lobby'; games: LobbyGame[]; online?: number }
   | { t: 'game'; u: GameUpdate }
   /** Whose move it is and how long they have left (ms, measured when the message was sent). */
   | { t: 'clock'; turn: Player; left: number }

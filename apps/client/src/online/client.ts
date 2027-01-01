@@ -6,12 +6,19 @@ import { store } from '../meta/storage';
 import { serverUrl } from './config';
 
 export type Status = 'off' | 'connecting' | 'online' | 'offline' | 'outdated';
+/** Why the connection fails: no internet at all; the server's address does not answer from this network
+ *  (blocked by the operator, a VPN / private DNS, an ad blocker); the server answers over HTTPS but the
+ *  WebSocket does not get through (a proxy or antivirus). */
+export type Problem = 'no-network' | 'unreachable' | 'blocked';
 
 interface Identity { id: string; secret: string; name: string }
 
 const KEY = 'manducat.online.v1';
 const RETRY_MS = [1000, 2000, 4000, 8000, 15000];
 const PONG_WAIT_MS = 5000;
+/** A connection that has not been welcomed by then is dropped and tried again. */
+const CONNECT_TIMEOUT_MS = 10000;
+const PROBE_TIMEOUT_MS = 8000;
 
 function randomToken(len: number): string {
   const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -34,6 +41,10 @@ function loadIdentity(): Identity {
 
 export class OnlineClient {
   status: Status = 'off';
+  /** Set while offline once a check found why; null when it is not known (or online). */
+  problem: Problem | null = null;
+  private probing = false;
+  private connectTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly me = loadIdentity();
   private ws: WebSocket | null = null;
   private wanted = false;
@@ -91,6 +102,14 @@ export class OnlineClient {
     let ws: WebSocket;
     try { ws = new WebSocket(url); } catch { this.retry(); return; }
     this.ws = ws;
+    this.connectTimer = setTimeout(() => {
+      this.connectTimer = null;
+      if (this.ws !== ws || this.status === 'online') return;
+      ws.onclose = null;
+      ws.close();
+      this.ws = null;
+      this.retry();
+    }, CONNECT_TIMEOUT_MS);
     ws.onopen = () => {
       ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, id: this.me.id, secret: this.me.secret, name: this.me.name || 'Player' } satisfies ClientMsg));
     };
@@ -100,6 +119,9 @@ export class OnlineClient {
       if (m.t === 'pong') { if (this.pongTimer) clearTimeout(this.pongTimer); this.pongTimer = null; return; }
       if (m.t === 'welcome') {
         this.attempt = 0;
+        if (this.connectTimer) clearTimeout(this.connectTimer);
+        this.connectTimer = null;
+        this.problem = null;
         this.setStatus('online');
         const q = this.queue;
         this.queue = [];
@@ -111,12 +133,15 @@ export class OnlineClient {
     ws.onclose = () => {
       if (this.ws !== ws) return;
       this.ws = null;
+      if (this.connectTimer) clearTimeout(this.connectTimer);
+      this.connectTimer = null;
       if (this.wanted) this.retry(); else this.setStatus('off');
     };
   }
 
   private retry(): void {
     this.setStatus('offline');
+    void this.probe();
     if (!this.wanted || this.retryTimer) return;
     const wait = RETRY_MS[Math.min(this.attempt++, RETRY_MS.length - 1)];
     this.retryTimer = setTimeout(() => { this.retryTimer = null; if (this.wanted && !this.ws) this.open(); }, wait);
@@ -141,15 +166,39 @@ export class OnlineClient {
     }, PONG_WAIT_MS);
   }
 
+  /** Finds out why connecting fails: is there internet, does the server's address answer over HTTPS? */
+  private async probe(): Promise<void> {
+    if (this.probing) return;
+    this.probing = true;
+    let found: Problem;
+    if (!navigator.onLine) found = 'no-network';
+    else {
+      const health = serverUrl().replace(/^ws/, 'http').replace(/\/ws$/, '/health');
+      try {
+        // An opaque answer is enough: it means the address is reachable from this network
+        await fetch(health, { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
+        found = 'blocked';
+      } catch {
+        found = navigator.onLine ? 'unreachable' : 'no-network';
+      }
+    }
+    this.probing = false;
+    if (this.status === 'online' || found === this.problem) return;
+    this.problem = found;
+    for (const l of this.statusListeners) l(this.status);
+  }
+
   private clearTimers(): void {
     if (this.retryTimer) clearTimeout(this.retryTimer);
     if (this.pongTimer) clearTimeout(this.pongTimer);
-    this.retryTimer = this.pongTimer = null;
+    if (this.connectTimer) clearTimeout(this.connectTimer);
+    this.retryTimer = this.pongTimer = this.connectTimer = null;
   }
 
   private setStatus(s: Status): void {
     if (s === this.status) return;
     this.status = s;
+    if (s === 'online' || s === 'off') this.problem = null;
     for (const l of this.statusListeners) l(s);
   }
 }

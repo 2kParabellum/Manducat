@@ -61,6 +61,14 @@ body {
   text-shadow: 0 4px 30px rgba(120,130,255,.35);
 }
 .menu-buttons { display: flex; flex-direction: column; gap: 14px; min-width: 260px; }
+/* The menu's online line and the open games badge on the Online button */
+.menu-online { align-self: center; margin: -14px 0 22px; padding: 6px 14px; border: 0; border-radius: 999px; background: rgba(255,255,255,.06);
+  color: #a8b0c8; font: 600 14px system-ui; cursor: pointer; }
+.menu-online.online { color: #7fd99a; }
+.menu-online.offline, .menu-online.outdated { color: #e7a36a; }
+#btn-online { position: relative; }
+#btn-online .badge { position: absolute; top: -7px; right: -7px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px;
+  background: #3fae5a; color: #fff; font: 800 13px/22px system-ui; box-shadow: 0 0 0 2px var(--bg); }
 
 .rules h2, .setup h2 { margin-top: 0; }
 .rules h3 { margin: 18px 0 6px; }

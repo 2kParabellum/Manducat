@@ -48,6 +48,10 @@ Order: PWA → Capacitor apps → online play (server, invites, lobby) → store
 13. ✅ Invites: a 5-letter code, "Invite…" (share sheet / Web Share / clipboard), `?join=CODE` links open the web version
     and join. ☐ Universal Links / App Links to open the installed app (needs files on the site's root domain).
 14. ✅ Lobby: open games list (live updates), join with one tap.
+    The app is online from the start: the menu shows players online and open games, the Online button a badge;
+    when it cannot connect, the Online screen says why (no internet / server not reachable from this network /
+    WebSocket blocked). ⏳ One Android phone never connects (app and browser) while a PC and an iPhone do — the
+    code works in Android Chrome emulation, so it looks like that phone's network; waiting for the new diagnosis.
     Tested: `apps/server/test/hub.test.ts` (8 tests) and two browsers end to end against a local server
     (code, invite link, lobby, moves, reload mid-game, resign, Bo3 next game, leave, history).
 

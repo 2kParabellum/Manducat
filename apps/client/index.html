@@ -20,10 +20,11 @@
   <!-- MENU -->
   <section id="screen-menu" class="screen active">
     <h1 class="logo">Manducat</h1>
+    <button class="menu-online" id="menu-online" hidden></button>
     <div class="menu-buttons">
       <button class="btn primary" id="btn-campaign">Campaign</button>
       <button class="btn" id="btn-vs-ai">Quick game</button>
-      <button class="btn" id="btn-online">Online</button>
+      <button class="btn" id="btn-online">Online<span class="badge" id="online-badge" hidden></span></button>
       <button class="btn" id="btn-deck">Deck</button>
       <button class="btn" id="btn-rules">Rules</button>
       <button class="btn" id="btn-history">Game history</button>
@@ -45,6 +46,7 @@
     <div class="panel online">
       <label class="field">Your name<input id="online-name" maxlength="16" placeholder="Player" spellcheck="false" autocomplete="nickname"></label>
       <p class="hint warn" id="online-noserver" hidden>Online play is not set up in this version yet (Settings → Online server).</p>
+      <p class="hint warn" id="online-problem" hidden></p>
       <div class="opt-title">New game</div>
       <div class="opt-group" id="online-format">
         <button class="opt" data-value="1">Single<small>one game</small></button>

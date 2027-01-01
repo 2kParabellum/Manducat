@@ -231,7 +231,11 @@ function openSettings(): void {
 
 /** GitHub settings: fields are saved as they change. */
 function initGithubForm(): void {
-  $<HTMLInputElement>('online-server').addEventListener('change', e => setServerOverride((e.target as HTMLInputElement).value));
+  $<HTMLInputElement>('online-server').addEventListener('change', e => {
+    setServerOverride((e.target as HTMLInputElement).value);
+    online.client.stop(); // reconnect to the new address
+    online.goOnline();
+  });
   const text = { repo: 'gh-repo', branch: 'gh-branch', folder: 'gh-folder', token: 'gh-token' } as const;
   for (const [key, id] of Object.entries(text) as [keyof typeof text, string][]) {
     $<HTMLInputElement>(id).addEventListener('input', e => {
@@ -319,6 +323,7 @@ function init(): void {
   $('btn-setup-back').onclick = () => showScreen('menu');
   $('btn-setup-start').onclick = startQuick;
   $('btn-online').onclick = () => online.open();
+  $('menu-online').onclick = () => online.open();
   $('btn-to-menu').onclick = () => {
     if (online.active) return online.leaveGame();
     const exit = context.kind === 'quick' ? toMenu : openCampaign;
@@ -329,11 +334,12 @@ function init(): void {
 
 init();
 
-// An invite link (…?join=CODE) opens that room; an app closed during an online game goes back to it.
+// Online from the start (the menu shows who is online; an app closed during an online game goes back to it);
+// an invite link (…?join=CODE) opens that room.
 const joinCode = new URLSearchParams(location.search).get('join');
 if (joinCode) {
   history.replaceState(null, '', location.pathname);
   online.openJoin(joinCode);
 } else {
-  online.resume();
+  online.goOnline();
 }

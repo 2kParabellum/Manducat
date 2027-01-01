@@ -39,6 +39,8 @@ export class OnlineFlow {
   private lastRecord: GameRecord | null = null;
   private showingResult = false;
   private bestOf: BestOf = (Number(store.get(FORMAT_KEY)) || 1) as BestOf;
+  private games: LobbyGame[] = [];
+  private onlineCount = 0;
 
   constructor(private readonly deps: OnlineDeps) {
     this.client.on(m => this.onMessage(m));
@@ -54,9 +56,15 @@ export class OnlineFlow {
   open(): void {
     this.renderOnlineScreen();
     showScreen('online');
-    if (!serverUrl()) return;
+    this.goOnline();
+  }
+
+  /** Connects and follows the lobby: done as the app starts, so the menu shows who is online and a game
+   *  can start at once. Back in a room after a restart, the server sends the room and the lobby is left. */
+  goOnline(): void {
+    if (!serverUrl()) { this.renderPresence(); return; }
     this.client.start();
-    this.client.send({ t: 'lobby', watch: true });
+    if (!this.room) this.client.send({ t: 'lobby', watch: true });
   }
 
   /** An invite link was opened: join that room. */
@@ -65,11 +73,6 @@ export class OnlineFlow {
     this.open();
     $<HTMLInputElement>('online-code').value = code;
     if (code && serverUrl()) this.join(code);
-  }
-
-  /** The app was closed while in a room: connect, the server sends the room back. */
-  resume(): void {
-    if (store.get(ROOM_KEY) && serverUrl()) this.client.start();
   }
 
   private create(open: boolean): void {
@@ -93,8 +96,6 @@ export class OnlineFlow {
   }
 
   private closeOnline(): void {
-    this.client.send({ t: 'lobby', watch: false });
-    if (!this.room) this.client.stop();
     this.deps.toMenu();
   }
 
@@ -106,7 +107,11 @@ export class OnlineFlow {
         if (m.code === 'auth' || m.code === 'version') store.remove(ROOM_KEY);
         showToast(m.message);
         return;
-      case 'lobby': return this.renderLobby(m.games);
+      case 'lobby':
+        this.games = m.games;
+        if (m.online !== undefined) this.onlineCount = m.online;
+        this.renderPresence();
+        return this.renderLobby(m.games);
       case 'room': return this.onRoom(m.room);
       case 'closed':
         if (m.reason === 'expired' && this.room) showToast('The game was closed');
@@ -121,6 +126,7 @@ export class OnlineFlow {
 
   private onStatus(s: Status): void {
     this.renderStatus(s);
+    this.renderPresence();
     if (s === 'offline' && this.room) showToast('Connection lost — reconnecting…');
     if (s === 'outdated') showToast('Please update the game to play online');
   }
@@ -212,6 +218,8 @@ export class OnlineFlow {
     this.lastRecord = null;
     this.showingResult = false;
     store.remove(ROOM_KEY);
+    // Out of the room: follow the lobby again
+    if (serverUrl()) this.client.send({ t: 'lobby', watch: true });
   }
 
   // ---------- the result screen ----------
@@ -332,6 +340,39 @@ export class OnlineFlow {
     const el = $('online-status');
     el.textContent = serverUrl() ? text[s] : 'No server';
     el.classList.toggle('ok', s === 'online');
+    const problem = s === 'offline' ? this.problemText() : '';
+    $('online-problem').hidden = !problem;
+    $('online-problem').textContent = problem;
+  }
+
+  /** Why there is no connection, in words a player can act on. */
+  private problemText(): string {
+    const host = serverUrl().replace(/^wss?:\/\//, '').replace(/\/.*$/, '');
+    switch (this.client.problem) {
+      case 'no-network': return 'No internet connection. The game keeps trying and connects as soon as the phone is online.';
+      case 'unreachable': return `The game server (${host}) does not answer from this network. It may be blocked by the mobile operator or the Wi-Fi network, a VPN, a private DNS or an ad blocker. Try another network (Wi-Fi ↔ mobile data). The game keeps trying.`;
+      case 'blocked': return `The game server (${host}) answers, but the live connection does not get through this network (a proxy, VPN or antivirus may block it). Try another network. The game keeps trying.`;
+      default: return 'Connecting to the game server… it keeps trying.';
+    }
+  }
+
+  /** The main menu's line: online and how many players / open games, or why not. */
+  private renderPresence(): void {
+    const line = $<HTMLButtonElement>('menu-online');
+    const badge = $('online-badge');
+    const s = this.client.status;
+    if (!serverUrl() || s === 'off') { line.hidden = true; badge.hidden = true; return; }
+    const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+    const open = this.games.length;
+    line.hidden = false;
+    line.className = 'menu-online ' + s;
+    line.textContent = s === 'online'
+      ? `● Online · ${plural(this.onlineCount, 'player')}${open ? ` · ${plural(open, 'open game')}` : ''}`
+      : s === 'connecting' ? '◌ Connecting…'
+      : s === 'outdated' ? 'Update the game to play online'
+      : '○ Offline · tap to see why';
+    badge.hidden = !(s === 'online' && open);
+    badge.textContent = String(open);
   }
 
   private renderLobby(games: LobbyGame[]): void {

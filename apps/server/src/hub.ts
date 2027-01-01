@@ -16,6 +16,8 @@ export interface Connection {
 export interface HubOptions {
   moveTimeMs?: number;
   idleMs?: number;
+  /** How long changes of the player count are gathered before the lobby is sent again. */
+  countDelayMs?: number;
 }
 
 /** A guest: an id + secret the device keeps; the secret proves it is the same device after a reconnect. */
@@ -36,6 +38,7 @@ export class Hub {
   private readonly players = new Map<string, Player>();
   private readonly rooms = new Map<string, Room>();
   private lobbyQueued = false;
+  private countTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly opts: HubOptions = {}) {}
 
@@ -67,6 +70,7 @@ export class Hub {
         if (me.watchingLobby) me.watchingLobby = false;
         me.room?.detach();
         this.forgetIfIdle(me);
+        this.countChanged();
       },
     };
   }
@@ -92,6 +96,7 @@ export class Hub {
     p.conn = conn;
     p.send({ t: 'welcome', name: p.name });
     p.room?.attach(p);
+    this.countChanged();
     return p;
   }
 
@@ -104,7 +109,7 @@ export class Hub {
         return me.room?.renamed();
       case 'lobby':
         me.watchingLobby = !!msg.watch;
-        if (me.watchingLobby) me.send({ t: 'lobby', games: this.lobby() });
+        if (me.watchingLobby) me.send(this.lobbyMsg());
         return;
       case 'create': {
         if (me.room) return fail('in-room', 'You are in a game already');
@@ -178,13 +183,24 @@ export class Hub {
     return [...this.rooms.values()].filter(r => r.listed).map(r => ({ code: r.code, host: r.hostName, bestOf: r.bestOf }));
   }
 
+  private lobbyMsg(): ServerMsg {
+    return { t: 'lobby', games: this.lobby(), online: this.stats.online };
+  }
+
+  /** Someone connected or left: the count goes out with the next lobby message, at most once per countDelayMs. */
+  private countChanged(): void {
+    if (this.countTimer) return;
+    this.countTimer = setTimeout(() => { this.countTimer = null; this.lobbyChanged(); }, this.opts.countDelayMs ?? 2000);
+    this.countTimer.unref?.();
+  }
+
   /** Sends the open games list to everyone watching it, once per tick however many rooms changed. */
   private lobbyChanged(): void {
     if (this.lobbyQueued) return;
     this.lobbyQueued = true;
     queueMicrotask(() => {
       this.lobbyQueued = false;
-      const msg: ServerMsg = { t: 'lobby', games: this.lobby() };
+      const msg = this.lobbyMsg();
       for (const p of this.players.values()) if (p.watchingLobby && p.online) p.send(msg);
     });
   }
