@@ -1,4 +1,5 @@
-# Store app builds: an Android debug APK to install on a phone (Actions → this run → Artifacts),
+# Store app builds: an Android debug APK to install on a phone, published as a GitHub Release
+# (the newest is always at https://github.com/2kParabellum/Manducat/releases/latest/download/manducat.apk),
 # and an iOS simulator build that checks the Xcode project compiles (no signing; a device or TestFlight
 # build needs an Apple Developer account).
 name: Mobile builds
@@ -9,11 +10,19 @@ on:
     paths: ['apps/client/**', 'packages/**', 'package-lock.json', '.github/workflows/mobile.yml']
   workflow_dispatch:
 
+# A newer push cancels an older run still in progress, so an old APK never ends up as the latest release.
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   android:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release
     steps:
       - uses: actions/checkout@v5
+        with: { fetch-depth: 0 } # tags and history for the release notes
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
       - uses: actions/setup-java@v5
@@ -31,6 +40,26 @@ jobs:
         with:
           name: manducat-0.1.${{ github.run_number }}-apk
           path: apps/client/android/app/build/outputs/apk/debug/manducat-*.apk
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: 0.1.${{ github.run_number }}
+        run: |
+          dir=apps/client/android/app/build/outputs/apk/debug
+          cp "$dir/manducat-$VERSION.apk" "$dir/manducat.apk"
+          prev=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+          {
+            echo "Install: download **manducat.apk** below on the phone and open it (it installs over the previous version and keeps your progress)."
+            echo
+            echo "Changes:"
+            git log ${prev:+$prev..}HEAD --no-merges --format='- %s' | head -40
+          } > notes.md
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release upload "v$VERSION" "$dir/manducat-$VERSION.apk" "$dir/manducat.apk" --clobber
+          else
+            gh release create "v$VERSION" "$dir/manducat-$VERSION.apk" "$dir/manducat.apk" \
+              --target "$GITHUB_SHA" --title "Manducat $VERSION" --notes-file notes.md --latest
+          fi
 
   ios:
     runs-on: macos-latest

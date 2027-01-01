@@ -74,7 +74,7 @@ tools/
   replay.ts         a game record in the terminal; re-asks the AI at any position (--at N --think)
   inline-build.mjs  single-file build (GitHub Pages, embedded viewers) + the files of client/public next to it
   make-icons.mjs    app icons from the game art (the Serpent's head) → client/public/icons, client/assets (needs Playwright)
-.github/workflows/mobile.yml   Android debug APK (artifact) and an iOS simulator build on every push to main
+.github/workflows/mobile.yml   Android debug APK (a GitHub Release, releases/latest/download/manducat.apk) and an iOS simulator build on every push to main
 ```
 
 Dependencies go strictly one way: `client → ai → core`, `client → core`, `client → protocol → core`, `server → protocol → core`. The core knows nothing about the AI or the UI, the AI knows nothing about the UI. Browser types are not included in `core` and `ai`, so an accidental use of `window` or `document` won't compile.

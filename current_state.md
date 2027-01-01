@@ -18,6 +18,7 @@ Order: PWA → Capacitor apps → online play (server, invites, lobby) → store
 2. ✅ Capacitor 9 in `apps/client` (`capacitor.config.ts`, `android/`, `ios/` with Swift Package Manager), app id
    `com.manducat.game`; `npm run cap:sync`, `npm run apk`; GitHub Actions builds a debug APK and an iOS simulator build.
    APKs install over each other (fixed debug key in the repo, `versionCode` = CI run number; version shown in Settings).
+   Each build is a GitHub Release; the newest: `releases/latest/download/manducat.apk`.
    Animations made smooth on Android (own GPU layers for the board's cards and the background, no `box-shadow`
    animations) — ⏳ confirm on the phone.
 3. ✅ Native polish: edge to edge with light bar icons (`SystemBars`), portrait on phones, splash, Android back button,
